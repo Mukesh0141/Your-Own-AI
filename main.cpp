@@ -601,7 +601,7 @@ public:
     std::string embedModel = "nomic-embed-text";
     std::string genModel   = "llama3.2";
 
-    OllamaClient(const std::string& h = "127.0.0.1", int p = 11434)
+    OllamaClient(const std::string& h = "172.21.192.1", int p = 11434)
         : host(h), port(p) {}
 
     bool isAvailable() {
