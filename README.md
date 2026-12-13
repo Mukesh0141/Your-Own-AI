@@ -1,346 +1,449 @@
-# VectorDB — Build a Vector Database from Scratch in C++
+# Mukesh AI — C++ Vector Database & RAG Engine
 
-A fully working **Vector Database** built from scratch in C++ with a web UI.  
-Implements **HNSW**, **KD-Tree**, and **Brute Force** search algorithms side-by-side, plus a **RAG pipeline** powered by a local LLM via Ollama.
+**Mukesh AI** is a C++17-based vector database and Retrieval-Augmented Generation (RAG) project. It demonstrates semantic search, vector indexing, document embeddings, and AI-powered question answering through a web interface.
 
-> Built as an educational project to show how production vector databases like Pinecone, Weaviate, and Chroma actually work under the hood.
+The project combines three vector search approaches — **HNSW, KD-Tree, and Brute Force** — with locally running AI models through Ollama.
+
+**GitHub Repository:** https://github.com/Mukesh0141/Your-Own-AI
 
 ---
 
-## What This Project Does
+## Project Overview
+
+Mukesh AI provides a practical demonstration of how vector databases and retrieval-based AI systems work.
 
 | Feature | Description |
 |---|---|
-| **3 Search Algorithms** | HNSW (production-grade), KD-Tree, Brute Force — run all three and compare speed |
-| **3 Distance Metrics** | Cosine similarity, Euclidean distance, Manhattan distance |
-| **16D Demo Vectors** | 20 pre-loaded semantic vectors across 4 categories (CS, Math, Food, Sports) |
-| **2D PCA Scatter Plot** | Live visualization of semantic space — watch clusters form |
-| **Real Document Embedding** | Paste any text → Ollama embeds it with `nomic-embed-text` (768D) |
-| **RAG Pipeline** | Ask questions about your documents → HNSW retrieves context → local LLM answers |
-| **Full REST API** | CRUD endpoints: insert, delete, search, benchmark, hnsw-info |
+| HNSW Search | Approximate nearest-neighbor search using a multilayer graph |
+| KD-Tree Search | Vector search using dimensional space partitioning |
+| Brute Force Search | Exact nearest-neighbor search |
+| Distance Metrics | Cosine, Euclidean, and Manhattan distance |
+| Demo Dataset | 20 sample vectors across 4 categories |
+| Vector Dimensions | 16 dimensions for demo vectors |
+| Document Embeddings | Generates real embeddings using Ollama |
+| Embedding Model | `nomic-embed-text` |
+| AI Generation | Uses the local `llama3.2` model |
+| RAG Pipeline | Retrieves relevant document chunks before generating answers |
+| Web Interface | HTML, CSS, and JavaScript dashboard |
+| REST API | C++ backend for vector and document operations |
 
 ---
 
-## How It Works
+## Technology Stack
 
+| Technology | Purpose |
+|---|---|
+| C++17 | Backend and vector database implementation |
+| HTML5 | Frontend structure |
+| CSS3 | Dashboard design and styling |
+| JavaScript | Frontend interactions and API requests |
+| Ollama | Local AI model execution |
+| nomic-embed-text | Text embedding generation |
+| llama3.2 | AI response generation |
+| cpp-httplib | HTTP server functionality |
+| Git & GitHub | Version control and project hosting |
+| Ubuntu on WSL2 | Development and compilation environment |
+
+---
+
+## How Mukesh AI Works
+
+The application uses a retrieval-based workflow to answer questions about stored documents.
+
+```text
+             User Document
+                   |
+                   v
+          Document Processing
+                   |
+                   v
+       Ollama: nomic-embed-text
+                   |
+                   v
+          Vector Embeddings
+                   |
+                   v
+             HNSW Index
+                   |
+                   v
+           Semantic Search
+                   |
+                   v
+         Retrieve Relevant Chunks
+                   |
+                   v
+          Ollama: llama3.2
+                   |
+                   v
+             AI Answer
 ```
-Your Text
-    │
-    ▼
-Ollama (nomic-embed-text)          ← converts text to a 768-dimensional vector
-    │
-    ▼
-HNSW Index (C++)                   ← indexes the vector in a multilayer graph
-    │
-    ▼
-Semantic Search                    ← finds nearest neighbors in vector space
-    │
-    ▼
-Ollama (llama3.2)                  ← reads retrieved chunks, generates an answer
-    │
-    ▼
-Answer
-```
 
-**HNSW (Hierarchical Navigable Small World)** is the same algorithm used by Pinecone, Weaviate, Chroma, and Milvus. It builds a multilayer graph where each layer is progressively sparser — searches start at the top layer and zoom in, achieving O(log N) complexity instead of O(N) for brute force.
+### Main Components
 
----
+**1. Vector Database**
 
-## Prerequisites
+Stores vector representations and provides nearest-neighbor search using different algorithms.
 
-You need **3 things** installed on your Windows laptop:
+**2. Document Database**
 
-1. **MSYS2** (gives you g++ compiler)
-2. **Git**
-3. **Ollama** (runs the local AI models)
+Processes document text into smaller chunks, generates embeddings, and stores them for retrieval.
+
+**3. Ollama Client**
+
+Connects the C++ backend to locally running embedding and language models.
+
+**4. RAG Pipeline**
+
+Retrieves relevant document chunks and supplies them as context to the language model before generating a response.
 
 ---
 
-## Step-by-Step Setup (Windows)
+## Requirements
 
-### Step 1 — Install MSYS2 (C++ Compiler)
+Before running Mukesh AI, install the following:
 
-1. Go to **https://www.msys2.org** and download the installer
-2. Run the installer, keep default path (`C:\msys64`)
-3. After install, open **MSYS2 UCRT64** from Start Menu (the orange icon)
-4. Run these commands inside the MSYS2 terminal:
+- Windows 10/11
+- Windows Subsystem for Linux 2 (WSL2)
+- Ubuntu
+- GCC/G++ compiler supporting C++17
+- Git
+- Ollama for Windows
+- `nomic-embed-text` model
+- `llama3.2` model
+
+---
+
+## Installation and Setup
+
+### Step 1 — Clone the Repository
+
+Open your Ubuntu terminal and execute:
 
 ```bash
-pacman -Syu
+git clone https://github.com/Mukesh0141/Your-Own-AI.git
 ```
-*(Close and reopen the terminal if it asks you to)*
+
+Navigate into the project:
 
 ```bash
-pacman -S mingw-w64-ucrt-x86_64-gcc
+cd Your-Own-AI
 ```
 
-5. Add g++ to your Windows PATH:
-   - Press `Win + R`, type `sysdm.cpl`, press Enter
-   - Click **Advanced** → **Environment Variables**
-   - Under **System variables**, find **Path**, click **Edit**
-   - Click **New** and add: `C:\msys64\ucrt64\bin`
-   - Click OK on all windows
-   - **Open a new PowerShell** and verify:
-   ```
-   g++ --version
-   ```
-   You should see something like `g++ (GCC) 15.x.x`
+### Step 2 — Install the C++ Compiler
 
----
+Update Ubuntu packages:
 
-### Step 2 — Install Git
-
-1. Go to **https://git-scm.com/download/win** and download Git for Windows
-2. Run the installer with default settings
-3. Verify in PowerShell:
-```
-git --version
+```bash
+sudo apt update
 ```
 
----
+Install the required compiler and tools:
 
-### Step 3 — Install Ollama (Local AI Models)
+```bash
+sudo apt install g++ build-essential git -y
+```
 
-1. Go to **https://ollama.com** and click **Download for Windows**
-2. Run the installer
-3. Ollama starts automatically in the system tray
-4. Open **PowerShell** and pull the two required models:
+Check the compiler:
+
+```bash
+g++ --version
+```
+
+### Step 3 — Install Ollama and Required Models
+
+Download and install Ollama from:
+
+https://ollama.com/download
+
+Open PowerShell on Windows and download the embedding model:
 
 ```powershell
 ollama pull nomic-embed-text
 ```
-*(~274 MB — this is the embedding model)*
+
+Download the language model:
 
 ```powershell
 ollama pull llama3.2
 ```
-*(~2 GB — this is the language model)*
 
-5. Verify Ollama is running:
+Check installed models:
+
 ```powershell
 ollama list
 ```
-You should see both models listed.
 
-> **Minimum specs for Ollama:** 8GB RAM recommended. The models will use ~3GB total.
+Both models should appear in the list.
 
----
+### Step 4 — Compile the Project
 
-### Step 4 — Clone the Repository
+Inside the Ubuntu terminal, navigate to the project directory.
 
-Open **PowerShell** and run:
+Compile the C++ source:
 
-```powershell
-git clone https://github.com/YOUR_USERNAME/VectorDB.git
-cd VectorDB
+```bash
+g++ -std=c++17 -O2 main.cpp -o db -pthread
 ```
 
-*(Replace `YOUR_USERNAME` with the actual GitHub username)*
+This generates the Linux executable named `db`.
 
----
+### Step 5 — Start the Application
 
-### Step 5 — Compile the C++ Server
+Run the compiled application:
 
-Inside the `VectorDB` folder, run:
-
-```powershell
-g++ -std=c++17 -O2 main.cpp -o db -lws2_32
-```
-
-This produces `db.exe`. It takes about 10–20 seconds.
-
-> **Troubleshooting:**
-> - `g++: command not found` → MSYS2 not in PATH, redo Step 1 point 5
-> - `undefined reference to WSA...` → missing `-lws2_32` flag, add it
-> - Takes too long? Remove `-O2` for faster (but slower executable) compile
-
----
-
-### Step 6 — Run Everything
-
-**Terminal 1** — Start Ollama (if not already running):
-```powershell
-ollama serve
-```
-*(If Ollama is already in the system tray, skip this)*
-
-**Terminal 2** — Start the VectorDB server:
-```powershell
+```bash
 ./db
 ```
 
-You should see:
-```
-=== VectorDB Engine ===
-http://localhost:8080
-20 demo vectors | 16 dims | HNSW+KD-Tree+BruteForce
-Ollama: ONLINE
-  embed model: nomic-embed-text  gen model: llama3.2
-```
+The server starts on port `8080`.
 
-**Open your browser** and go to:
-```
+Open your browser and visit:
+
 http://localhost:8080
-```
 
 ---
 
-## Using the Application
+## Application Features
 
-### Tab 1: Search (Demo Vectors)
+### 1. Vector Search
 
-- Type any concept in the search box: `binary tree`, `sushi`, `basketball`, `calculus`
-- Choose your algorithm: **HNSW**, **KD-Tree**, or **Brute Force**
-- Choose distance metric: **Cosine**, **Euclidean**, or **Manhattan**
-- Click **⚡ SEARCH** — results appear with distances, the matching point glows on the scatter plot
-- Click **▶ COMPARE ALL ALGOS** to run all 3 algorithms and compare their speed
+The vector search functionality demonstrates how different algorithms retrieve similar vectors.
 
-**The scatter plot** shows all 20 vectors projected to 2D using PCA. Notice how the 4 semantic categories (CS, Math, Food, Sports) form distinct clusters — this is what "semantic similarity" looks like visually.
+Available algorithms:
 
-### Tab 2: Documents (Real Embeddings)
+- HNSW
+- KD-Tree
+- Brute Force
 
-This uses Ollama to generate **real 768-dimensional embeddings** from any text.
+Available distance metrics:
 
-1. Type a title (e.g., `Operating Systems Notes`)
-2. Paste any text — lecture notes, textbook paragraphs, Wikipedia articles
-3. Click **⚡ EMBED & INSERT**
-4. Long documents are automatically split into overlapping 250-word chunks
-5. Each chunk gets its own embedding and is stored in a separate HNSW index
+- Cosine Similarity
+- Euclidean Distance
+- Manhattan Distance
 
-### Tab 3: Ask AI (RAG Pipeline)
+Users can explore sample vectors and compare the different search approaches.
 
-1. Make sure you have inserted some documents in Tab 2 first
-2. Type a question about your documents
-3. Click **🤖 ASK AI**
+### 2. Document Management
 
-What happens behind the scenes:
-```
-1. Your question → embedded with nomic-embed-text (768D vector)
-2. HNSW search → finds 3 most semantically similar chunks
-3. Retrieved chunks → sent as context to llama3.2
-4. llama3.2 → generates an answer based only on your documents
-```
+Users can add document text through the web interface.
 
-The answer streams in with a typewriter effect. Click the **context chips** to see exactly which chunks the AI used.
+The backend:
+
+1. Accepts document title and text.
+2. Divides long text into smaller chunks.
+3. Generates embeddings using `nomic-embed-text`.
+4. Stores the generated vectors in the document database.
+5. Makes the stored content available for semantic retrieval.
+
+### 3. Ask AI — RAG-Based Question Answering
+
+The Ask AI functionality allows users to ask questions related to their stored documents.
+
+The process:
+
+1. The user enters a question.
+2. The question is converted into an embedding.
+3. The document database retrieves relevant chunks.
+4. Retrieved information is passed to `llama3.2`.
+5. The model generates a response using the retrieved context.
+
+This demonstrates how retrieval-augmented generation connects document search with language models.
 
 ---
 
-## REST API Reference
+## REST API
 
-The server exposes a full REST API at `http://localhost:8080`.
+The C++ backend exposes HTTP endpoints through port `8080`.
 
-### Demo Vector Endpoints
+### Document and RAG Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/search?v=f1,f2,...&k=5&metric=cosine&algo=hnsw` | K-NN search |
-| `POST` | `/insert` | Insert a demo vector |
-| `DELETE` | `/delete/:id` | Delete by ID |
-| `GET` | `/items` | List all demo vectors |
-| `GET` | `/benchmark?v=...&k=5&metric=cosine` | Compare all 3 algorithms |
-| `GET` | `/hnsw-info` | HNSW graph structure and layer stats |
-| `GET` | `/stats` | Database statistics |
+| GET | `/status` | Checks server and Ollama status |
+| POST | `/doc/insert` | Inserts and embeds document text |
+| POST | `/doc/search` | Searches stored document chunks |
+| POST | `/doc/ask` | Retrieves context and generates an AI answer |
+| GET | `/doc/list` | Lists stored documents |
+| DELETE | `/doc/delete/:id` | Deletes a document entry |
 
-### Document & RAG Endpoints
+### Vector Database Endpoints
 
-| Method | Endpoint | Body | Description |
-|---|---|---|---|
-| `POST` | `/doc/insert` | `{"title":"...","text":"..."}` | Embed and store document |
-| `GET` | `/doc/list` | — | List all stored documents |
-| `DELETE` | `/doc/delete/:id` | — | Delete document chunk |
-| `POST` | `/doc/ask` | `{"question":"...","k":3}` | RAG: retrieve + generate |
-| `GET` | `/status` | — | Ollama status and model info |
+| Endpoint | Description |
+|---|---|
+| `/search` | Searches demo vectors |
+| `/insert` | Inserts a demo vector |
+| `/delete/:id` | Deletes a vector |
+| `/items` | Lists stored vectors |
+| `/benchmark` | Compares search algorithms |
+| `/hnsw-info` | Provides HNSW index information |
+| `/stats` | Displays database statistics |
 
-### Example: Search via curl
+### Example: Check Server Status
 
-```powershell
-curl "http://localhost:8080/search?v=0.9,0.8,0.7,0.6,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1,0.1&k=3&metric=cosine&algo=hnsw"
+Open the following URL in your browser:
+
+```text
+http://localhost:8080/status
 ```
 
-### Example: Ask a question via curl
+The response provides information about the server and Ollama availability.
 
-```powershell
-curl -X POST http://localhost:8080/doc/ask `
-  -H "Content-Type: application/json" `
-  -d '{"question":"What is dynamic programming?","k":3}'
+### Example: Ask AI Using cURL
+
+```bash
+curl -X POST http://localhost:8080/doc/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question":"Explain the main topic","k":3}'
 ```
 
 ---
 
 ## Project Structure
 
-```
-VectorDB/
-├── main.cpp        ← C++ backend (HNSW, KD-Tree, BruteForce, REST API, RAG)
-├── httplib.h       ← Single-header HTTP server library (cpp-httplib)
-├── index.html      ← Frontend (PCA scatter plot, chat UI, benchmark)
-└── README.md       ← This file
-```
-
-### Architecture (main.cpp)
-
-```
-BruteForce          O(N·d)      Exact, baseline
-KDTree              O(log N)    Exact, axis-aligned partitioning
-HNSW                O(log N)    Approximate, multilayer small-world graph
-
-VectorDB            Unified interface over all 3 (16D demo vectors)
-DocumentDB          HNSW-only index for real Ollama embeddings (768D)
-OllamaClient        HTTP client → /api/embeddings + /api/generate
+```text
+Your-Own-AI/
+│
+├── main.cpp
+│   └── C++ backend, vector database,
+│       search algorithms, and RAG API
+│
+├── httplib.h
+│   └── HTTP server library
+│
+├── index.html
+│   └── Web interface, dashboard,
+│       search, documents, and Ask AI
+│
+├── README.md
+│   └── Project documentation
+│
+├── db
+│   └── Compiled Linux executable
+│
+└── .gitignore
+    └── Git ignored files
 ```
 
 ---
 
-## Algorithm Deep Dive
+## Search Algorithms
 
-### HNSW (Hierarchical Navigable Small World)
+### HNSW — Hierarchical Navigable Small World
 
-Nodes are inserted into a multilayer graph. Each node randomly gets assigned a maximum layer. Layer 0 has all nodes with many connections; higher layers have fewer nodes (exponentially fewer) with longer-range connections.
+HNSW uses a multilayer graph to perform approximate nearest-neighbor searches.
 
-**Insert:** Start at the top layer, greedily find the nearest node, drop a layer, repeat. At each layer from your assigned max down to 0, run a beam search (ef_construction=200) and connect to the M nearest neighbors bidirectionally.
+It allows the search process to navigate through different graph layers to find nearby vectors efficiently.
 
-**Search:** Same greedy descent from top layer. At layer 0, expand to ef nearest candidates using a priority queue.
+### KD-Tree — K-Dimensional Tree
 
-**Why it's fast:** The upper layers act like a highway — you quickly get to the right neighborhood, then zoom in at layer 0.
+KD-Tree organizes vectors through recursive space partitioning.
 
-### KD-Tree (K-Dimensional Tree)
+Each node divides the search space along a selected dimension.
 
-Binary space partitioning. Each node splits space along one dimension (cycling through all dimensions). Search prunes entire subtrees when the closest possible point in that subtree can't beat the current best — the "ball within hyperslab" check.
+### Brute Force
 
-**Weakness:** Degrades with high dimensions (curse of dimensionality). Works well for ≤20D, becomes close to brute force at 768D.
+Brute Force calculates distances between the query vector and every stored vector.
 
-### Why HNSW Wins at High Dimensions
-
-KD-Tree pruning relies on axis-aligned distance bounds. In high dimensions, almost all the space is near the boundary of the hypersphere — no subtrees get pruned. HNSW's graph-based approach doesn't have this problem.
+It provides an exact search result and serves as a baseline for comparing other algorithms.
 
 ---
 
-## Common Issues
+## Configuration
 
-| Problem | Fix |
+Mukesh AI uses two local Ollama models.
+
+| Model | Function |
 |---|---|
-| `Ollama: OFFLINE` in header | Run `ollama serve` in a terminal |
-| Embedding takes forever | Ollama is downloading the model on first use, wait 2 min |
-| `g++: command not found` | Add `C:\msys64\ucrt64\bin` to Windows PATH |
-| Port 8080 already in use | Kill the process: `netstat -ano \| findstr 8080` then `taskkill /PID <pid> /F` |
-| LLM answer is slow | Normal — llama3.2 takes 10–30s on a laptop CPU. Use llama3.2:1b for faster answers |
+| `nomic-embed-text` | Converts text into numerical embeddings |
+| `llama3.2` | Generates natural-language responses |
 
-### Use a Smaller/Faster LLM
+Default Ollama configuration:
 
-If llama3.2 is too slow on your laptop, switch to the 1B model:
-
-```powershell
-ollama pull llama3.2:1b
-```
-
-Then edit [main.cpp](main.cpp) line where `genModel` is set:
 ```cpp
-std::string genModel = "llama3.2:1b";   // change this
+Host: 127.0.0.1
+Port: 11434
+
+Embedding Model: nomic-embed-text
+Generation Model: llama3.2
 ```
-Recompile and restart.
+
+Make sure Ollama is running and the required models are installed before using document embedding and AI question answering.
+
+**WSL note:** If the backend is running inside Ubuntu on WSL2 while Ollama is running on Windows, the backend may need a reachable Windows host address instead of `127.0.0.1`.
+
+---
+
+## Troubleshooting
+
+| Problem | Possible Solution |
+|---|---|
+| `g++: command not found` | Install G++ using Ubuntu package manager |
+| Port 8080 already in use | Stop the other process using port 8080 |
+| Ollama unavailable | Check that Ollama is running |
+| Embedding fails | Verify `nomic-embed-text` is installed |
+| AI generation fails | Verify `llama3.2` is installed |
+| Website does not open | Check whether the C++ server is running |
+| Ask AI does not respond | Check `/status` and browser console for errors |
+| WSL cannot connect to Ollama | Check Windows-to-WSL network connectivity |
+
+---
+
+## Learning Objectives
+
+This project demonstrates practical concepts related to:
+
+- Vector databases and vector representations.
+- Nearest-neighbor search algorithms.
+- Semantic similarity and distance metrics.
+- High-dimensional data processing.
+- Text embeddings.
+- Document chunking.
+- Retrieval-Augmented Generation.
+- Integration of local AI models.
+- C++ backend development.
+- REST API development.
+- Frontend and backend integration.
+
+---
+
+## Future Improvements
+
+Potential enhancements include:
+
+- Persistent vector storage.
+- Support for PDF and DOCX uploads.
+- Improved document management.
+- Chat history.
+- User authentication.
+- Better visualization of vector search results.
+- Additional embedding and language models.
+- Cloud deployment.
+- Multi-user support.
+
+---
+
+## Third-Party Technologies and Acknowledgments
+
+This project uses external technologies and libraries, including:
+
+- [Ollama](https://ollama.com/) for local model execution.
+- [cpp-httplib](https://github.com/yhirose/cpp-httplib) for HTTP server functionality.
+- [GCC](https://gcc.gnu.org/) for C++ compilation.
+
+Their respective names, licenses, and applicable copyright notices remain with their original authors and maintainers. Refer to the relevant license files and notices when redistributing the project.
+
+---
+
+## Author
+
+**Mukesh Gupta**
+
+GitHub: [@Mukesh0141](https://github.com/Mukesh0141)
+
+Project Repository: [Your-Own-AI](https://github.com/Mukesh0141/Your-Own-AI)
 
 ---
 
 ## License
 
-MIT — use this however you want.
+See the repository's license and third-party dependency notices for the applicable terms of use and redistribution.
