@@ -494,31 +494,31 @@ body { background: var(--shell-bg); display: block; transition: background .25s 
 .hero { flex: 1 1 auto; min-height: 0; justify-content: center; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 4px 0 6px; }
 .greet { font-size: clamp(28px, 3.3vw, 42px); line-height: 1.2; font-weight: 600; letter-spacing: -.025em; max-width: 15em; }
 .greet .g { color: var(--greet-g); }
-.robot-stage { position: relative; width: min(600px, 100%); flex: 1 1 0; min-height: 150px; max-height: 420px; margin-top: 4px; }
-#robotCanvas, .robot-fallback { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: min(340px, 70%); height: 100%; }
-.robot-shadow { position: absolute; left: 50%; bottom: 4px; width: 150px; height: 20px; margin-left: -75px; border-radius: 50%; background: radial-gradient(closest-side, var(--robot-shadow), transparent); filter: blur(5px); animation: shadowPulse 4.49s ease-in-out infinite; }
+.robot-stage { position: relative; width: min(680px, 100%); flex: 1 1 0; min-height: 170px; max-height: 540px; margin-top: 2px; }
+#robotCanvas, .robot-fallback { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: min(440px, 76%); height: 100%; }
+.robot-shadow { position: absolute; left: 50%; bottom: 6px; width: 185px; height: 22px; margin-left: -92px; border-radius: 50%; background: radial-gradient(closest-side, var(--robot-shadow), transparent); filter: blur(5px); animation: shadowPulse 4.49s ease-in-out infinite; }
 @keyframes shadowPulse { 0%,100% { transform: scale(1); opacity: .9; } 50% { transform: scale(.82); opacity: .6; } }
 .bubble-tip { position: absolute; display: flex; align-items: center; gap: 9px; padding: 8px 15px 8px 8px; border-radius: 12px; background: var(--bubble-bg); border: 1px solid var(--bubble-border); font-size: 13.5px; font-weight: 500; white-space: nowrap; backdrop-filter: blur(8px); animation: bob 5s ease-in-out infinite; }
 .bubble-tip .av { width: 24px; height: 24px; border-radius: 50%; background: var(--bubble-av-bg); display: grid; place-items: center; }
 .bubble-tip .av svg { width: 15px; height: 15px; }
-.bubble-tip.b1 { left: 4%; top: 60%; }
-.bubble-tip.b2 { right: 0; top: 14%; animation-delay: -2.2s; }
+.bubble-tip.b1 { left: 2%; top: 60%; }
+.bubble-tip.b2 { right: 1%; top: 14%; animation-delay: -2.2s; }
 @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 .chat-col { width: 100%; max-width: 760px; margin: 0 auto; padding: 8px 0 8px; }
 .chat-col:empty, #chatMsgs:empty { padding: 0; }
 
-.composer-wrap { width: min(760px, calc(100% - 48px)); margin: 0 auto 14px; flex-shrink: 0; }
+.composer-wrap { width: min(760px, calc(100% - 48px)); margin: 0 auto 8px; flex-shrink: 0; }
 .composer-card { background: var(--composer-bg); border: 1px solid var(--border2); border-radius: 20px; overflow: hidden; backdrop-filter: blur(12px); transition: border-color .15s, box-shadow .15s, background .25s ease; }
 .composer-card:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.cc-head { display: flex; align-items: center; gap: 11px; padding: 11px 14px 11px 16px; background: var(--composer-head); border-bottom: 1px solid var(--border); font-size: 14.5px; font-weight: 600; }
+.cc-head { display: flex; align-items: center; gap: 11px; padding: 10px 14px 10px 16px; background: var(--composer-head); border-bottom: 1px solid var(--border); font-size: 14.5px; font-weight: 600; }
 .cc-head svg { color: var(--muted); flex-shrink: 0; }
 .pill-blue { margin-left: auto; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; color: #fff; background: linear-gradient(135deg, #3d6bf5, #6b5bf0); transition: filter .15s; }
 .pill-blue:hover { filter: brightness(1.12); }
-.cc-body { display: flex; align-items: flex-start; gap: 10px; padding: 16px 18px 6px; background: var(--composer-body); }
+.cc-body { display: flex; align-items: flex-start; gap: 10px; padding: 12px 18px 4px; background: var(--composer-body); }
 .cc-ic { color: var(--muted); margin-top: 3px; flex-shrink: 0; }
-.cc-body textarea { flex: 1; border: none; background: transparent; padding: 0; min-height: 60px; max-height: 190px; resize: none; border-radius: 0; font-size: 14.5px; line-height: 1.55; box-shadow: none; }
+.cc-body textarea { flex: 1; border: none; background: transparent; padding: 0; min-height: 44px; max-height: 190px; resize: none; border-radius: 0; font-size: 14.5px; line-height: 1.55; box-shadow: none; }
 .cc-body textarea:focus, .cc-body textarea:focus-visible { border: none; box-shadow: none; outline: none; }
-.cc-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; background: var(--composer-body); }
+.cc-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px 10px; background: var(--composer-body); }
 .chipbtn { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border2); font-size: 13px; font-weight: 500; color: var(--chip-text); cursor: pointer; transition: all .15s; background: var(--surface-pill); user-select: none; }
 .chipbtn:hover { background: var(--surface-hover); border-color: var(--dim); }
 .chipbtn input { position: absolute; opacity: 0; pointer-events: none; }
@@ -530,15 +530,10 @@ body { background: var(--shell-bg); display: block; transition: background .25s 
 .send .ic-stop { display: none; width: 13px; height: 13px; border-radius: 3px; background: var(--send-stop-ink); }
 .send.stop .ic-send { display: none; }
 .send.stop .ic-stop { display: block; }
-.cat-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
-.catchip { display: inline-flex; align-items: center; gap: 9px; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--border2); background: var(--catchip-bg); backdrop-filter: blur(8px); font-size: 13.5px; font-weight: 500; color: var(--catchip-text); transition: all .15s; }
-.catchip svg { color: var(--muted); }
-.catchip:hover { background: var(--surface-hover); border-color: var(--dim); }
-.composer-hint { text-align: center; font-size: 12px; color: var(--dim); margin-top: 12px; }
-.chatting .cat-chips { display: none; }
+.composer-hint { text-align: center; font-size: 12px; color: var(--dim); margin-top: 8px; }
 .chatting .cc-body textarea { min-height: 28px; }
 .chatting .cc-body { padding-top: 14px; }
-.chatting .composer-hint { margin-top: 8px; }
+.chatting .composer-hint { margin-top: 6px; }
 
 /* history opens beside the rail */
 .hist-panel { position: fixed; left: 84px; right: auto; top: 96px; width: 330px; z-index: 300; }
@@ -564,14 +559,13 @@ body { background: var(--shell-bg); display: block; transition: background .25s 
 .md h3 { font-size: 19px; } .md h4 { font-size: 17px; } .md h5, .md h6 { font-size: 15px; }
 
 @media (max-height: 860px) {
-  .greet { font-size: 30px; }
-  .cc-body textarea { min-height: 44px; }
-  .cc-body { padding-top: 12px; }
+  .greet { font-size: 32px; }
+  .cc-body textarea { min-height: 36px; }
+  .cc-body { padding-top: 10px; }
   .composer-hint { display: none; }
-  .cat-chips { margin-top: 12px; }
 }
-@media (max-height: 720px) { .greet { font-size: 25px; } .cc-head { padding-top: 8px; padding-bottom: 8px; } .cc-foot { padding-top: 8px; padding-bottom: 8px; } }
-@media (max-height: 620px) { .cat-chips { display: none; } .robot-stage { min-height: 130px; } }
+@media (max-height: 720px) { .greet { font-size: 26px; } .cc-head { padding-top: 8px; padding-bottom: 8px; } .cc-foot { padding-top: 6px; padding-bottom: 8px; } }
+@media (max-height: 620px) { .robot-stage { min-height: 150px; } }
 @media (max-width: 1100px) { .bubble-tip { display: none; } .docs-wrap { grid-template-columns: 1fr; } }
 @media (max-width: 980px) {
   .shell { height: auto; min-height: 100vh; }
@@ -671,13 +665,6 @@ body { background: var(--shell-bg); display: block; transition: background .25s 
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="ic-send" width="20" height="20"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/></svg><i class="ic-stop"></i>
             </button>
           </div>
-        </div>
-        <div class="cat-chips">
-          <button class="catchip" data-q="Explain HNSW in simple words" onclick="useSug(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="8" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M7.9 6.5l8.2 1M7 8l4 8M16.9 9.9 13 16"/></svg>Explain HNSW</button>
-          <button class="catchip" data-q="What is RAG and how does it work?" onclick="useSug(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg>What is RAG?</button>
-          <button class="catchip" data-q="Write a Python function to reverse a linked list" onclick="useSug(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>Reverse a linked list</button>
-          <button class="catchip" data-q="Give me 5 interview questions on vector databases" onclick="useSug(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Interview questions</button>
-          <button class="catchip" onclick="$('imgFile').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 8"/></svg>Screenshot to PDF</button>
         </div>
         <div class="composer-hint">Enter to send. Shift+Enter for a new line. Runs locally with Ollama.</div>
       </div>
@@ -2715,8 +2702,8 @@ loadModels();
     w0 = w; h0 = h; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(w, h, false);
     cam.aspect = w / h; cam.updateProjectionMatrix();
     // frame the whole robot (antenna to tip, plus headroom for the jump) at any canvas size
-    const tn = Math.tan(cam.fov * Math.PI / 360), dist = Math.max(2.9 / tn, 2.0 / (tn * cam.aspect)) + 1.2;
-    cam.position.set(0, .5, dist); cam.lookAt(0, .5, 0);
+    const tn = Math.tan(cam.fov * Math.PI / 360), dist = Math.max(2.58 / tn, 1.78 / (tn * cam.aspect)) + 0.9;
+    cam.position.set(0, .14, dist); cam.lookAt(0, .14, 0);
   }
   const A = reduce ? 0 : 1;
   function loop(now) {
