@@ -15,6 +15,7 @@
 #include <functional>
 #include <fstream>
 #include <climits>
+#include <cstdlib>
 
 static const int DIMS = 16;   // demo vectors
 // Doc embeddings dimension is determined at runtime from Ollama's model output
@@ -602,7 +603,21 @@ public:
     std::string genModel   = "llama3.2";
 
     OllamaClient(const std::string& h = "172.21.192.1", int p = 11434)
-        : host(h), port(p) {}
+        : host(h), port(p) {
+        if (const char* envH = std::getenv("OLLAMA_HOST")) {
+            std::string s(envH);
+            auto col = s.rfind(':');
+            if (col != std::string::npos) {
+                host = s.substr(0, col);
+                try { port = std::stoi(s.substr(col + 1)); } catch (...) {}
+            } else if (!s.empty()) {
+                host = s;
+            }
+        }
+    }
+
+    const std::string& getHost() const { return host; }
+    int getPort() const { return port; }
 
     bool isAvailable() {
         httplib::Client cli(host, port);
@@ -1074,6 +1089,45 @@ int main() {
         res.set_content(ss.str(), "application/json");
     });
 
+    // Proxy Ollama endpoints so remote users over a tunnel don't need local Ollama
+    svr.Get("/ollama/api/tags", [&](const httplib::Request&, httplib::Response& res) {
+        cors(res);
+        httplib::Client cli(ollama.getHost(), ollama.getPort());
+        cli.set_connection_timeout(2, 0);
+        cli.set_read_timeout(10, 0);
+        auto r = cli.Get("/api/tags");
+        if (!r) {
+            res.status = 502;
+            res.set_content("{\"error\":\"Ollama unavailable\"}", "application/json");
+            return;
+        }
+        res.status = r->status;
+        res.set_content(r->body, "application/json");
+    });
+
+    svr.Post("/ollama/api/chat", [&](const httplib::Request& req, httplib::Response& res) {
+        cors(res);
+        std::string body = req.body;
+        res.set_chunked_content_provider("application/x-ndjson",
+            [&ollama, body](size_t, httplib::DataSink& sink) {
+                httplib::Client cli(ollama.getHost(), ollama.getPort());
+                cli.set_connection_timeout(3, 0);
+                cli.set_read_timeout(180, 0);
+                auto r = cli.Post("/api/chat", httplib::Headers{}, body, "application/json",
+                    [&](const char* data, size_t len) {
+                        return sink.is_writable() && sink.write(data, len);
+                    });
+                if (!r) {
+                    std::string err = "{\"error\":\"Ollama unavailable. Start it with ollama serve.\"}\n";
+                    sink.write(err.data(), err.size());
+                } else if (r->status >= 400 && !r->body.empty()) {
+                    sink.write(r->body.data(), r->body.size());
+                }
+                sink.done();
+                return false;
+            });
+    });
+
     // Serve index.html
     svr.Get("/", [](const httplib::Request&, httplib::Response& res) {
         std::ifstream f("index.html");
@@ -1084,6 +1138,10 @@ int main() {
             "text/html");
     });
 
-    svr.listen("0.0.0.0", 8080);
+    int port = 8080;
+    if (const char* envP = std::getenv("PORT")) {
+        try { port = std::stoi(envP); } catch (...) {}
+    }
+    svr.listen("0.0.0.0", port);
     return 0;
 }
