@@ -839,7 +839,7 @@ body { background: var(--shell-bg); display: block; transition: background .25s 
 // ════════════════════════════════════════════════════════════
 //  CONSTANTS
 // ════════════════════════════════════════════════════════════
-const API  = 'http://localhost:8080';
+const API  = location.protocol === 'file:' ? 'http://localhost:8080' : '';
 const DIMS = 16;
 const $ = id => document.getElementById(id);
 const THEME_PALETTES = {
@@ -1795,7 +1795,7 @@ async function deleteDoc(id) {
 // ════════════════════════════════════════════════════════════
 //  CHAT  — talk to the AI like a normal chat (streams from Ollama)
 // ════════════════════════════════════════════════════════════
-const OLLAMA = 'http://localhost:11434';
+const OLLAMA = location.protocol === 'file:' ? 'http://localhost:11434' : '/ollama';
 const SYSTEM_PROMPT = 'You are Mukesh_AI, a friendly and knowledgeable assistant running locally. Answer clearly and helpfully, and format answers with Markdown (short paragraphs, lists, code blocks). If document context is provided and it is relevant, use it and mention the document title; if it is not relevant, answer from your general knowledge.';
 let chatMsgs = [], chatBusy = false, chatAbort = null, docsTouched = false;
 // ── tiny Markdown renderer (headings, lists, bold, italics, inline + fenced code) ──
@@ -2066,7 +2066,7 @@ async function runChat() {
       const msg = (e && e.message) || String(e);
       const unreachable = /Failed to fetch|NetworkError|Load failed/i.test(msg);
       shell.md.innerHTML = (answer ? md(answer) : '') + '<p style="color:var(--red)">' +
-        (unreachable ? 'Can’t reach Ollama at ' + OLLAMA + '. Start it with <code>ollama serve</code> and make sure the model is installed.' : escHtml(msg)) + '</p>';
+        (unreachable ? 'Can’t reach Ollama via <code>' + OLLAMA + '</code>. Start Ollama with <code>ollama serve</code> and make sure the model is installed.' : escHtml(msg)) + '</p>';
     }
   }
   shell.md.classList.remove('streaming');
