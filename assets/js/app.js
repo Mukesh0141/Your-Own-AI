@@ -25,9 +25,21 @@ function updateDocsStrip(n) {
   if (!docsTouched && $('useDocs')) { $('useDocs').checked = n > 0; syncDocsIndicator(); }
 }
 
-function openShortcutsModal() { const m = $('shortcutsModal'); if (m) m.hidden = false; }
+function syncParticlesBtn() {
+  const btn = $('fxToggleBtn');
+  if (!btn || !window._particleBg) return;
+  btn.textContent = window._particleBg.isEnabled() ? 'Pause particles' : 'Enable particles';
+}
+function toggleParticles() {
+  if (!window._particleBg) return;
+  const next = !window._particleBg.isEnabled();
+  window._particleBg.setEnabled(next);
+  syncParticlesBtn();
+  if (typeof showToast === 'function') showToast(next ? 'Particle field enabled.' : 'Particle field paused.', 'info');
+}
+function openShortcutsModal() { syncParticlesBtn(); const m = $('shortcutsModal'); if (m) m.hidden = false; }
 function closeShortcutsModal() { const m = $('shortcutsModal'); if (m) m.hidden = true; }
-function toggleShortcutsModal() { const m = $('shortcutsModal'); if (m) m.hidden = !m.hidden; }
+function toggleShortcutsModal() { const m = $('shortcutsModal'); if (m) { if (m.hidden) syncParticlesBtn(); m.hidden = !m.hidden; } }
 
 document.addEventListener('keydown', e => {
   const tag = (document.activeElement && document.activeElement.tagName) || '';
@@ -58,6 +70,9 @@ document.addEventListener('keydown', e => {
   if (e.key === '?' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
     e.preventDefault();
     toggleShortcutsModal();
+  } else if (e.key.toLowerCase() === 'p' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    toggleParticles();
   }
 });
 

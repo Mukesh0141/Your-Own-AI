@@ -7,6 +7,8 @@
   if (!cv || !host) return;
   const ctx = cv.getContext('2d');
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let userEnabled = true;
+  try { userEnabled = localStorage.getItem('particlesEnabled') !== '0'; } catch (_) {}
 
   const DASH_PALETTES = {
     dark:  ['72,116,255', '94,138,255', '54,96,236', '120,158,255'],
@@ -180,13 +182,23 @@
   }
 
   window._particleBg = {
-    sync() { if (reduce) drawFrame(performance.now(), true); }
+    isEnabled() { return userEnabled && !reduce; },
+    setEnabled(on) {
+      userEnabled = !!on;
+      try { localStorage.setItem('particlesEnabled', userEnabled ? '1' : '0'); } catch (_) {}
+      cv.style.display = userEnabled ? '' : 'none';
+      if (userEnabled) drawFrame(performance.now(), reduce);
+    },
+    sync() { if (userEnabled && reduce) drawFrame(performance.now(), true); }
   };
+
+  cv.style.display = userEnabled ? '' : 'none';
+  if (userEnabled && reduce) drawFrame(performance.now(), true);
 
   if (!reduce) {
     (function tick(now) {
       requestAnimationFrame(tick);
-      if (document.hidden || (typeof currentPage !== 'undefined' && currentPage === 'lab')) return;
+      if (!userEnabled || document.hidden || (typeof currentPage !== 'undefined' && currentPage === 'lab')) return;
       drawFrame(now, false);
     })(performance.now());
   }
