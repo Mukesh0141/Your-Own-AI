@@ -48,14 +48,23 @@ public:
     OllamaClient(const std::string& h = "172.21.192.1", int p = 11434)
         : host(h), port(p) {
         if (const char* envH = std::getenv("OLLAMA_HOST")) {
-            std::string s(envH);
-            auto col = s.rfind(':');
-            if (col != std::string::npos) {
-                host = s.substr(0, col);
-                try { port = std::stoi(s.substr(col + 1)); } catch (...) {}
-            } else if (!s.empty()) {
-                host = s;
-            }
+            setEndpoint(envH);
+        }
+    }
+
+    /** Override the Ollama host (and optional :port) from a spec string. */
+    void setEndpoint(const std::string& spec) {
+        std::string s = spec;
+        if (s.rfind("http://", 0) == 0) s = s.substr(7);
+        else if (s.rfind("https://", 0) == 0) s = s.substr(8);
+        auto slash = s.find('/');
+        if (slash != std::string::npos) s = s.substr(0, slash);
+        auto col = s.rfind(':');
+        if (col != std::string::npos) {
+            host = s.substr(0, col);
+            try { port = std::stoi(s.substr(col + 1)); } catch (...) {}
+        } else if (!s.empty()) {
+            host = s;
         }
     }
 

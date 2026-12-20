@@ -84,13 +84,51 @@ void loadDemo(VectorDB& db) {
 //  HTTP SERVER
 // =====================================================================
 
-int main() {
+struct ServerConfig {
+    int port = 8080;
+    std::string dataDir = "data";
+    std::string ollamaHost;
+    bool showHelp = false;
+};
+
+/** Parse CLI flags (--port, --data-dir, --ollama-host, --help) over env defaults. */
+static ServerConfig parseServerArgs(int argc, char** argv) {
+    ServerConfig cfg;
+    if (const char* envP = std::getenv("PORT")) {
+        try { cfg.port = std::stoi(envP); } catch (...) {}
+    }
+    if (const char* envD = std::getenv("DATA_DIR")) {
+        if (*envD) cfg.dataDir = envD;
+    }
+    for (int i = 1; i < argc; ++i) {
+        std::string a = argv[i];
+        if (a == "-h" || a == "--help") {
+            cfg.showHelp = true;
+        } else if (a == "--port" && i + 1 < argc) {
+            try { cfg.port = std::stoi(argv[++i]); } catch (...) {}
+        } else if (a == "--data-dir" && i + 1 < argc) {
+            cfg.dataDir = argv[++i];
+        } else if (a == "--ollama-host" && i + 1 < argc) {
+            cfg.ollamaHost = argv[++i];
+        }
+    }
+    return cfg;
+}
+
+int main(int argc, char** argv) {
+    ServerConfig cfg = parseServerArgs(argc, argv);
+    if (cfg.showHelp) {
+        std::cout << "Usage: db [--port N] [--data-dir PATH] [--ollama-host HOST[:PORT]] [--help]\n";
+        return 0;
+    }
+
     VectorDB   db(DIMS);
     DocumentDB docDB;
     OllamaClient ollama;
+    if (!cfg.ollamaHost.empty()) ollama.setEndpoint(cfg.ollamaHost);
 
-    const std::string vecPath = "data/vectors.tsv";
-    const std::string docPath = "data/docs.tsv";
+    const std::string vecPath = cfg.dataDir + "/vectors.tsv";
+    const std::string docPath = cfg.dataDir + "/docs.tsv";
 
     if (persistence::loadVectors(vecPath, db, getDistFn("cosine")) == 0) {
         loadDemo(db);
@@ -101,7 +139,7 @@ int main() {
     // Check Ollama at startup (non-fatal)
     bool ollamaUp = ollama.isAvailable();
     std::cout << "=== VectorDB Engine ===" << std::endl;
-    std::cout << "http://localhost:8080" << std::endl;
+    std::cout << "http://localhost:" << cfg.port << " (data: " << cfg.dataDir << ")" << std::endl;
     std::cout << db.size() << " demo vectors | " << DIMS << " dims | HNSW+KD-Tree+BruteForce" << std::endl;
     std::cout << "Ollama: " << (ollamaUp ? "ONLINE" : "OFFLINE (install from ollama.com)") << std::endl;
     if (ollamaUp) std::cout << "  embed model: " << ollama.embedModel
@@ -465,10 +503,6 @@ int main() {
             "text/html");
     });
 
-    int port = 8080;
-    if (const char* envP = std::getenv("PORT")) {
-        try { port = std::stoi(envP); } catch (...) {}
-    }
-    svr.listen("0.0.0.0", port);
+    svr.listen("0.0.0.0", cfg.port);
     return 0;
 }
