@@ -1,0 +1,17 @@
+{
+  "name": "Mukesh_AI — Vector Database & RAG",
+  "short_name": "Mukesh_AI",
+  "description": "Local C++17 Vector Database (HNSW, KD-Tree, Brute Force) & Ollama RAG Chat",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050507",
+  "theme_color": "#5b7cfa",
+  "icons": [
+    {
+      "src": "/assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ FROM debian:bookworm-slim
 WORKDIR /app
 COPY --from=build /app/db /app/db
 COPY --from=build /app/index.html /app/index.html
+COPY --from=build /app/assets /app/assets
 
 EXPOSE 8080
 ENV PORT=8080
