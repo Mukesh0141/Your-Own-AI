@@ -35,7 +35,8 @@
     <button class="rail-btn" data-page="docs" title="Documents" aria-label="Documents" onclick="goPage('docs')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></button>
     <button class="rail-btn" title="Chat history" aria-label="Chat history" onclick="toggleHistory(event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>
     <div class="rail-sp"></div>
-    <button class="rail-btn" title="New chat" aria-label="New chat" onclick="newChat(); goPage('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="rail-btn" title="New chat (Ctrl+K)" aria-label="New chat" onclick="newChat(); goPage('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="rail-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" onclick="toggleShortcutsModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .8c0 1.7-2.5 2.1-2.5 3.7"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></button>
   </nav>
   <div class="hist-panel" id="histPanel"></div>
 
@@ -287,6 +288,26 @@
     <div class="modal-foot">
       <button type="button" class="btn-s" style="width:auto" onclick="copyText($('chunkModalBody').textContent, this)">Copy text</button>
       <button type="button" class="btn-white" onclick="closeChunkModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="shortcutsModal" hidden role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle" onclick="if(event.target===this)closeShortcutsModal()">
+  <div class="modal-card modal-card-sm">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="shortcutsTitle">Keyboard shortcuts</div>
+        <div class="modal-sub">Quick navigation across Chat, Vector Lab, and Documents</div>
+      </div>
+      <button type="button" class="modal-close" onclick="closeShortcutsModal()" aria-label="Close">✕</button>
+    </div>
+    <div class="sc-list">
+      <div class="sc-row"><span>New chat</span><kbd>Ctrl + K</kbd></div>
+      <div class="sc-row"><span>Focus input box</span><kbd>Ctrl + /</kbd></div>
+      <div class="sc-row"><span>Send message</span><kbd>Enter</kbd></div>
+      <div class="sc-row"><span>New line in prompt</span><kbd>Shift + Enter</kbd></div>
+      <div class="sc-row"><span>Stop reply / close overlays</span><kbd>Esc</kbd></div>
+      <div class="sc-row"><span>Toggle this reference</span><kbd>?</kbd></div>
     </div>
   </div>
 </div>

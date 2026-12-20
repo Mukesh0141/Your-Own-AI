@@ -25,6 +25,42 @@ function updateDocsStrip(n) {
   if (!docsTouched && $('useDocs')) { $('useDocs').checked = n > 0; syncDocsIndicator(); }
 }
 
+function openShortcutsModal() { const m = $('shortcutsModal'); if (m) m.hidden = false; }
+function closeShortcutsModal() { const m = $('shortcutsModal'); if (m) m.hidden = true; }
+function toggleShortcutsModal() { const m = $('shortcutsModal'); if (m) m.hidden = !m.hidden; }
+
+document.addEventListener('keydown', e => {
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' ||
+                 (document.activeElement && document.activeElement.isContentEditable);
+
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    newChat(); goPage('home');
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === '/') {
+    e.preventDefault();
+    const targetId = currentPage === 'lab' ? 'qInput' : (currentPage === 'docs' ? 'docTitle' : 'chatInput');
+    if ($(targetId)) $(targetId).focus();
+    return;
+  }
+  if (e.key === 'Escape') {
+    closeShortcutsModal();
+    if (typeof closeChunkModal === 'function') closeChunkModal();
+    closeHistory();
+    if (typeof closePlusMenu === 'function') closePlusMenu();
+    if (typeof stopVoiceInput === 'function' && voiceListening) stopVoiceInput();
+    if (typeof stopChat === 'function' && chatBusy) stopChat();
+    if (typeof stopSpeech === 'function') stopSpeech();
+    return;
+  }
+  if (e.key === '?' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    toggleShortcutsModal();
+  }
+});
+
 $('greetName').textContent = 'Hi ' + USER_NAME + ',';
 applyTheme(currentTheme);
 goPage('home');
