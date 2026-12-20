@@ -268,6 +268,7 @@
         </div>
         <div class="docs-col">
           <div class="sec" style="margin-top:4px">Stored documents <span class="hint" id="docCountWrap">(<span id="docCountLabel">0</span>)</span></div>
+          <input type="search" id="docFilter" placeholder="Filter stored chunks by title or text…" oninput="renderDocCards()" autocomplete="off" />
           <div class="doc-list" id="docList">
             <div class="empty">No documents yet. Add one on the left, then ask about it in the chat.</div>
           </div>

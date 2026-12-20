@@ -145,15 +145,24 @@ async function insertDocument() {
   btn.disabled=false; btn.textContent='Embed and add';
 }
 
-async function loadDocList() {
-  try {
-    const r=await fetch(API+'/doc/list'), docs=await r.json();
-    document.getElementById('docCountLabel').textContent=docs.length; updateDocsStrip(docs.length);
-    if (!docs.length) {
-      document.getElementById('docList').innerHTML='<div class="empty">No documents yet. Add one on the left, then ask about it in the chat.</div>';
-      return;
-    }
-    document.getElementById('docList').innerHTML=docs.map(d=>`
+let cachedDocs = [];
+
+function renderDocCards() {
+  const list = document.getElementById('docList');
+  if (!list) return;
+  if (!cachedDocs.length) {
+    list.innerHTML = '<div class="empty">No documents yet. Add one on the left, then ask about it in the chat.</div>';
+    return;
+  }
+  const q = (document.getElementById('docFilter')?.value || '').trim().toLowerCase();
+  const filtered = q
+    ? cachedDocs.filter(d => (d.title || '').toLowerCase().includes(q) || (d.preview || '').toLowerCase().includes(q))
+    : cachedDocs;
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty">No stored chunks match your filter.</div>';
+    return;
+  }
+  list.innerHTML = filtered.map(d => `
       <div class="dcard">
         <div class="dcard-title">${escHtml(d.title)}</div>
         <div class="dcard-preview">${escHtml(d.preview)}</div>
@@ -165,6 +174,15 @@ async function loadDocList() {
           </div>
         </div>
       </div>`).join('');
+}
+
+async function loadDocList() {
+  try {
+    const r = await fetch(API + '/doc/list'), docs = await r.json();
+    cachedDocs = Array.isArray(docs) ? docs : [];
+    document.getElementById('docCountLabel').textContent = cachedDocs.length;
+    updateDocsStrip(cachedDocs.length);
+    renderDocCards();
   } catch(_) {}
 }
 
