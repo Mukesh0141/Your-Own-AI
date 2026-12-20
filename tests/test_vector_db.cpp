@@ -1,3 +1,4 @@
+#include "../include/bm25.hpp"
 #include "../include/bruteforce.hpp"
 #include "../include/chunker.hpp"
 #include "../include/distance.hpp"
@@ -11,6 +12,7 @@
 #include <cassert>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <random>
 #include <set>
@@ -159,12 +161,85 @@ static void testPersistenceRoundTrip() {
     std::cout << "[PASS] testPersistenceRoundTrip\n";
 }
 
+static void testBM25AndHybridSearch() {
+    BM25Index idx;
+    assert(idx.search("empty query", 3).empty());
+
+    idx.insert(1, "HNSW Hierarchical Navigable Small World graph search");
+    idx.insert(2, "KD Tree binary space partitioning for vectors");
+    idx.insert(3, "Brute force linear scan cosine distance");
+    assert(idx.size() == 3);
+
+    auto bmHits = idx.search("navigable graph", 2);
+    assert(!bmHits.empty() && bmHits[0].second == 1);
+
+    idx.remove(1);
+    assert(idx.size() == 2);
+    auto afterRemove = idx.search("navigable", 2);
+    for (const auto& [score, id] : afterRemove) assert(id != 1);
+
+    DocumentDB emptyDoc;
+    assert(emptyDoc.hybridSearch("hello", {1.0f, 0.0f}, 3).empty());
+
+    DocumentDB ddb;
+    int id1 = ddb.insert("Graph", "HNSW navigable small world layers", {0.7f, 0.7f, 0.0f});
+    int id2 = ddb.insert("Token", "Exact lexical token needle inside doc", {0.8f, 0.5f, 0.1f});
+    int id3 = ddb.insert("Unrelated", "Banana smoothie recipe ingredients", {0.0f, 0.1f, 0.99f});
+    (void)id1;
+    (void)id3;
+
+    auto hybrid = ddb.hybridSearch("needle lexical", {0.9f, 0.4f, 0.1f}, 2);
+    assert(!hybrid.empty() && hybrid[0].second.id == id2);
+    assert(idx.search("", 2).empty());
+    assert(!ddb.hybridSearch("", {0.9f, 0.4f, 0.1f}, 2).empty());
+    std::cout << "[PASS] testBM25AndHybridSearch\n";
+}
+
+static void testMalformedJsonAndEmptyDB() {
+    VectorDB emptyDb(4);
+    assert(emptyDb.size() == 0);
+    assert(!emptyDb.remove(42));
+    assert(emptyDb.hnswInfo().nodeCount == 0);
+    auto emptyOut = emptyDb.search({1.0f, 0.0f, 0.0f, 0.0f}, 3, "cosine", "hnsw");
+    assert(emptyOut.hits.empty());
+
+    std::string meta, cat;
+    std::vector<float> emb;
+    assert(!parseBody("", meta, cat, emb));
+    assert(!parseBody(R"({"metadata":"only_meta"})", meta, cat, emb));
+
+    std::vector<BatchItemInput> batch;
+    assert(!parseBatchBody("[]", batch));
+    assert(!parseBatchBody("{not json}", batch));
+    assert(parseBatchBody(
+        R"([{"metadata":"a{b}","category":"cs","embedding":[1,0]},{"metadata":"c","category":"math","embedding":[0,1]}])",
+        batch));
+    assert(batch.size() == 2 && batch[0].metadata == "a{b}" && batch[1].embedding.size() == 2);
+
+    const std::string tmpDir = "data_corrupt_tmp";
+    const std::string badPath = tmpDir + "/vectors.tsv";
+    std::filesystem::remove_all(tmpDir);
+    std::filesystem::create_directories(tmpDir);
+    {
+        std::ofstream f(badPath);
+        f << "not_an_id\tbad\tline\n";
+        f << "1\tcs\tvalid item\t1,0,0,0\n";
+    }
+    VectorDB recovered(4);
+    int loaded = persistence::loadVectors(badPath, recovered, cosine);
+    assert(loaded == 1 && recovered.size() == 1);
+    std::filesystem::remove_all(tmpDir);
+    std::cout << "[PASS] testMalformedJsonAndEmptyDB\n";
+}
+
 int main() {
     testDistances();
     testBruteForceAndKDTreeExactness();
     testHNSWRecallAndRemoval();
     testChunkerAndJson();
     testPersistenceRoundTrip();
+    testBM25AndHybridSearch();
+    testMalformedJsonAndEmptyDB();
     std::cout << "All C++ unit tests passed!\n";
     return 0;
 }
