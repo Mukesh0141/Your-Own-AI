@@ -67,11 +67,34 @@ class HNSW {
         return res;
     }
 
-    std::vector<int> selectNbrs(const std::vector<std::pair<float, int>>& cands, int maxM) const {
-        std::vector<int> r;
-        for (int i = 0; i < std::min((int)cands.size(), maxM); i++)
-            r.push_back(cands[i].second);
-        return r;
+    // Algorithm 4 (Malkov & Yashunin): prefer diverse neighbors that span distinct clusters
+    std::vector<int> selectNbrsHeuristic(
+        const std::vector<float>& qEmb,
+        const std::vector<std::pair<float, int>>& cands,
+        int maxM, DistFn dist) const
+    {
+        std::vector<int> selected;
+        std::vector<int> discarded;
+        selected.reserve(maxM);
+        for (const auto& [dQE, cid] : cands) {
+            if ((int)selected.size() >= maxM) break;
+            if (!G.count(cid)) continue;
+            bool good = true;
+            for (int sid : selected) {
+                if (dist(G.at(cid).item.emb, G.at(sid).item.emb) < dQE) {
+                    good = false;
+                    break;
+                }
+            }
+            if (good) selected.push_back(cid);
+            else discarded.push_back(cid);
+        }
+        // Keep pruned connections if fewer than maxM diverse neighbors were found
+        for (int cid : discarded) {
+            if ((int)selected.size() >= maxM) break;
+            selected.push_back(cid);
+        }
+        return selected;
     }
 
 public:
@@ -96,7 +119,7 @@ public:
         for (int lc = std::min(topLayer, lvl); lc >= 0; lc--) {
             auto W   = searchLayer(item.emb, ep, ef_build, lc, dist);
             int maxM = (lc == 0) ? M0 : M;
-            auto sel = selectNbrs(W, maxM);
+            auto sel = selectNbrsHeuristic(item.emb, W, maxM, dist);
             G[id].nbrs[lc] = sel;
 
             for (int nid : sel) {
@@ -109,9 +132,7 @@ public:
                     for (int c : conn) if (G.count(c))
                         ds.push_back({dist(G[nid].item.emb, G[c].item.emb), c});
                     std::sort(ds.begin(), ds.end());
-                    conn.clear();
-                    for (int i = 0; i < maxM && i < (int)ds.size(); i++)
-                        conn.push_back(ds[i].second);
+                    conn = selectNbrsHeuristic(G[nid].item.emb, ds, maxM, dist);
                 }
             }
             if (!W.empty()) ep = W[0].second;
