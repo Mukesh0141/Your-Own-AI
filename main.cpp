@@ -7,6 +7,7 @@
 #include "include/json_utils.hpp"
 #include "include/chunker.hpp"
 #include "include/ollama_client.hpp"
+#include "include/doc_db.hpp"
 #include <iostream>
 #include <vector>
 #include <string>
@@ -27,79 +28,6 @@
 
 static const int DIMS = 16;   // demo vectors
 // Doc embeddings dimension is determined at runtime from Ollama's model output
-
-// =====================================================================
-//  DOCUMENT DATABASE  — HNSW over real Ollama embeddings
-// =====================================================================
-
-struct DocItem {
-    int         id;
-    std::string title;
-    std::string text;
-    std::vector<float> emb;
-};
-
-class DocumentDB {
-    std::unordered_map<int, DocItem> store;
-    HNSW       hnsw;
-    BruteForce bf;       // brute force fallback for small sets
-    std::mutex mu;
-    int nextId = 1;
-    int dims   = 0;      // determined from first inserted embedding
-
-public:
-    DocumentDB() : hnsw(16, 200) {}
-
-    // Insert one chunk with its pre-computed embedding
-    int insert(const std::string& title, const std::string& text,
-               const std::vector<float>& emb)
-    {
-        std::lock_guard<std::mutex> lk(mu);
-        if (dims == 0) dims = (int)emb.size();
-        DocItem item{nextId++, title, text, emb};
-        store[item.id] = item;
-        VectorItem vi{item.id, title, "doc", emb};
-        hnsw.insert(vi, cosine);
-        bf.insert(vi);
-        return item.id;
-    }
-
-    // Semantic search — returns top-k most similar chunks
-    std::vector<std::pair<float, DocItem>> search(
-        const std::vector<float>& q, int k, float max_dist = 0.7f)
-    {
-        std::lock_guard<std::mutex> lk(mu);
-        if (store.empty()) return {};
-        auto raw = (store.size() < 10)
-                   ? bf.knn(q, k, cosine)
-                   : hnsw.knn(q, k, 50, cosine);
-        std::vector<std::pair<float, DocItem>> out;
-        for (auto& [d, id] : raw)
-            if (store.count(id) && d <= max_dist) out.push_back({d, store[id]});
-        return out;
-    }
-
-    bool remove(int id) {
-        std::lock_guard<std::mutex> lk(mu);
-        if (!store.count(id)) return false;
-        store.erase(id); hnsw.remove(id); bf.remove(id);
-        return true;
-    }
-
-    std::vector<DocItem> all() {
-        std::lock_guard<std::mutex> lk(mu);
-        std::vector<DocItem> r;
-        for (auto& [id, v] : store) r.push_back(v);
-        return r;
-    }
-
-    size_t size() {
-        std::lock_guard<std::mutex> lk(mu);
-        return store.size();
-    }
-
-    int getDims() { return dims; }
-};
 
 // =====================================================================
 //  DEMO DATA  (16D categorical vectors)
