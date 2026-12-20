@@ -303,25 +303,52 @@ curl -X POST http://localhost:8080/doc/ask \
 ```text
 Your-Own-AI/
 │
-├── main.cpp
-│   └── C++ backend, vector database,
-│       search algorithms, and RAG API
+├── main.cpp                    # HTTP server, REST endpoints, Ollama proxy
+├── httplib.h                   # cpp-httplib HTTP server library
+├── index.html                  # App shell markup and module links
+├── Makefile                    # Build, test, run, and clean targets
+├── Dockerfile                  # Multi-stage container build
 │
-├── httplib.h
-│   └── HTTP server library
+├── include/                    # Modular C++17 backend headers
+│   ├── distance.hpp            # VectorItem & Cosine/Euclidean/Manhattan metrics
+│   ├── bruteforce.hpp          # Exact brute-force k-NN index
+│   ├── kdtree.hpp              # Spatial KD-Tree index
+│   ├── hnsw.hpp                # Hierarchical Navigable Small World graph
+│   ├── vector_db.hpp           # Thread-safe demo vector DB & benchmark
+│   ├── doc_db.hpp              # Document chunk index for RAG
+│   ├── chunker.hpp             # Overlapping word-window chunker
+│   ├── json_utils.hpp          # JSON helpers & CORS headers
+│   ├── ollama_client.hpp       # Ollama REST client (env-configurable)
+│   └── persistence.hpp         # Disk snapshot save/load (data/*.tsv)
 │
-├── index.html
-│   └── Web interface, dashboard,
-│       search, documents, and Ask AI
+├── assets/                     # Modular frontend styles, scripts, and PWA
+│   ├── css/                    # tokens.css, app.css, mobile.css
+│   ├── js/                     # theme, stage, docs, chat, docgen, robot, particles, app
+│   ├── icon.svg                # App icon
+│   └── manifest.webmanifest    # PWA manifest
 │
-├── README.md
-│   └── Project documentation
+├── tests/
+│   └── test_vector_db.cpp      # C++17 unit tests (metrics, indexes, persistence)
 │
-├── db
-│   └── Compiled Linux executable
-│
-└── .gitignore
-    └── Git ignored files
+├── .github/workflows/ci.yml    # GitHub Actions build & test CI
+└── README.md                   # Project documentation
+```
+
+## Build, Unit Tests & Docker
+
+Build and run the server and C++ unit tests using `make`:
+
+```bash
+make all       # compiles ./db
+make test      # compiles and runs ./test_runner
+make run       # starts ./db on port 8080
+```
+
+Or run in Docker:
+
+```bash
+docker build -t mukesh-ai .
+docker run -p 8080:8080 -e OLLAMA_HOST=host.docker.internal:11434 mukesh-ai
 ```
 
 ---
@@ -410,15 +437,10 @@ This project demonstrates practical concepts related to:
 
 Potential enhancements include:
 
-- Persistent vector storage.
-- Support for PDF and DOCX uploads.
-- Improved document management.
-- Chat history.
-- User authentication.
-- Better visualization of vector search results.
-- Additional embedding and language models.
-- Cloud deployment.
-- Multi-user support.
+- HNSW diversity heuristic (`SELECT-NEIGHBORS-HEURISTIC`).
+- Hybrid keyword (BM25) + vector retrieval & reranking.
+- User authentication & multi-user workspaces.
+- Additional embedding and language model providers.
 
 ---
 
