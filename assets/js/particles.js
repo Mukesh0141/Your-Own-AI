@@ -186,7 +186,7 @@
   if (!reduce) {
     (function tick(now) {
       requestAnimationFrame(tick);
-      if (document.hidden || currentPage === 'lab') return;
+      if (document.hidden || (typeof currentPage !== 'undefined' && currentPage === 'lab')) return;
       drawFrame(now, false);
     })(performance.now());
   }
