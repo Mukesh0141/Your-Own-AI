@@ -42,7 +42,7 @@
   .cc-body { padding: 10px 12px 4px; gap: 8px; }
   .cc-body textarea { font-size: 16px; min-height: 50px; line-height: 1.45; }
   .cc-foot { padding: 6px 10px 8px; }
-  .plus-btn { width: 36px; height: 36px; }
+  .plus-btn, .mic-btn { width: 36px; height: 36px; }
   .send { width: 38px; height: 38px; }
   .composer-hint { display: none; }
   .hist-panel { left: 10px; right: 10px; top: 58px; width: auto; }

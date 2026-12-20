@@ -92,6 +92,86 @@ function onSendClick() { if (chatBusy) stopChat(); else sendChat(); }
 function stopChat() { if (chatAbort) chatAbort.abort(); }
 function useSug(btn) { sendChat(btn.dataset.q || btn.textContent); }
 
+// ── voice input (Web Speech API) ──
+let voiceRec = null, voiceListening = false;
+function voiceHint(msg, err) {
+  const h = document.querySelector('.composer-hint');
+  if (!h) return;
+  h.textContent = msg;
+  h.style.display = 'block';
+  h.style.color = err ? 'var(--red)' : 'var(--docs)';
+  clearTimeout(h._vt);
+  if (!voiceListening) {
+    h._vt = setTimeout(() => { h.textContent = 'Enter to send. Shift+Enter for a new line. Runs locally with Ollama.'; h.style.color = ''; h.style.display = ''; }, 3600);
+  }
+}
+function setMicState(on) {
+  voiceListening = on;
+  const btn = $('micBtn');
+  if (!btn) return;
+  btn.classList.toggle('listening', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.title = on ? 'Stop listening' : 'Speak to ask';
+  btn.setAttribute('aria-label', on ? 'Stop listening' : 'Speak to ask');
+}
+function stopVoiceInput() {
+  if (voiceRec && voiceListening) {
+    try { voiceRec.stop(); } catch (_) {}
+  }
+  setMicState(false);
+}
+function toggleVoiceInput() {
+  if (voiceListening) { stopVoiceInput(); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    voiceHint('Voice input is not supported in this browser (try Chrome or Edge).', true);
+    return;
+  }
+  const inp = $('chatInput');
+  const baseText = inp.value.trim();
+  let finalPart = '';
+  const rec = new SR();
+  rec.lang = navigator.language || 'en-US';
+  rec.interimResults = true;
+  rec.continuous = false;
+  voiceRec = rec;
+
+  rec.onstart = () => {
+    setMicState(true);
+    voiceHint('Listening… speak your question.');
+  };
+  rec.onresult = e => {
+    let interim = '';
+    finalPart = '';
+    for (let i = 0; i < e.results.length; i++) {
+      const tr = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalPart += tr;
+      else interim += tr;
+    }
+    const combined = (finalPart + interim).trim();
+    inp.value = baseText ? (combined ? baseText + ' ' + combined : baseText) : combined;
+    growInput();
+  };
+  rec.onerror = e => {
+    const code = e && e.error;
+    setMicState(false);
+    if (code === 'not-allowed' || code === 'service-not-allowed') voiceHint('Microphone access denied. Allow mic permission in your browser.', true);
+    else if (code === 'no-speech') voiceHint('No speech detected. Try speaking again.', true);
+    else if (code !== 'aborted') voiceHint('Voice input error: ' + (code || 'unavailable'), true);
+  };
+  rec.onend = () => {
+    setMicState(false);
+    voiceRec = null;
+    if (finalPart.trim()) voiceHint('Transcribed — press Send or edit text.');
+    else {
+      const h = document.querySelector('.composer-hint');
+      if (h && h.textContent.startsWith('Listening')) { h.textContent = 'Enter to send. Shift+Enter for a new line. Runs locally with Ollama.'; h.style.color = ''; h.style.display = ''; }
+    }
+    inp.focus();
+  };
+  try { rec.start(); } catch (_) { setMicState(false); voiceHint('Could not start microphone.', true); }
+}
+
 // ── saved chat history (kept in this browser's localStorage) ──
 const HIST_KEY = 'chatHistory';
 let chats = [], currentChatId = null;
@@ -205,6 +285,7 @@ async function retrieveDocs(q) {
 // ── sending + streaming ──
 function sendChat(textOverride) {
   if (chatBusy) return;
+  if (voiceListening) stopVoiceInput();
   const inp = $('chatInput');
   const text = (textOverride !== undefined ? textOverride : inp.value).trim();
   const img = attached;

@@ -414,7 +414,17 @@ body { background: var(--shell-bg); display: block; transition: background .25s 
   font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
 }
 .doc-pill-active[hidden] { display: none; }
-.send { margin-left: auto; width: 42px; height: 42px; border-radius: 50%; background: var(--send-bg); color: var(--send-ink); display: grid; place-items: center; flex-shrink: 0; transition: transform .1s, background .15s; }
+.cc-send-group { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.mic-btn {
+  width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border2);
+  background: var(--surface-pill); color: var(--muted); display: grid; place-items: center;
+  transition: color .15s, border-color .15s, background .15s, transform .1s;
+}
+.mic-btn:hover { color: var(--text); background: var(--surface-hover); border-color: var(--dim); }
+.mic-btn:active { transform: scale(.94); }
+.mic-btn.listening { color: #fff; background: var(--accent); border-color: var(--accent); animation: micPulse 1.3s ease-out infinite; }
+@keyframes micPulse { 0% { box-shadow: 0 0 0 0 rgba(91,124,250,.55); } 100% { box-shadow: 0 0 0 10px rgba(91,124,250,0); } }
+.send { width: 42px; height: 42px; border-radius: 50%; background: var(--send-bg); color: var(--send-ink); display: grid; place-items: center; flex-shrink: 0; transition: transform .1s, background .15s; }
 .send:hover { background: var(--send-hover); }
 .send:active { transform: scale(.94); }
 .send .ic-stop { display: none; width: 13px; height: 13px; border-radius: 3px; background: var(--send-stop-ink); }
