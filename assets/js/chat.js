@@ -89,7 +89,7 @@ function setBusy(b) {
   const s = $('chatSend'); s.classList.toggle('stop', b); s.title = b ? 'Stop' : 'Send'; s.setAttribute('aria-label', b ? 'Stop' : 'Send');
 }
 function onSendClick() { if (chatBusy) stopChat(); else sendChat(); }
-function stopChat() { if (chatAbort) chatAbort.abort(); }
+function stopChat() { stopSpeech(); if (chatAbort) chatAbort.abort(); }
 function useSug(btn) { sendChat(btn.dataset.q || btn.textContent); }
 
 // ── voice input (Web Speech API) ──
@@ -206,6 +206,7 @@ function renderMsgs() {
   scrollDown(true);
 }
 function newChat() {
+  stopSpeech();
   if (chatBusy) stopChat();
   saveCurrentChat();               // keep the old chat in History instead of deleting it
   chatMsgs = []; currentChatId = null;
@@ -217,6 +218,7 @@ function newChat() {
 }
 function openChat(id) {
   const c = chats.find(x => x.id === id); if (!c) return;
+  stopSpeech();
   if (chatBusy) stopChat();
   saveCurrentChat();
   chatMsgs = c.msgs.slice(); currentChatId = c.id;
@@ -309,9 +311,44 @@ function addAssistantShell() {
   return { el, md: el.querySelector('.md'), srcs: el.querySelector('.srcs'), acts: el.querySelector('.acts') };
 }
 
+let speakingBtn = null;
+function stopSpeech() {
+  if (window.speechSynthesis) {
+    try { window.speechSynthesis.cancel(); } catch (_) {}
+  }
+  if (speakingBtn) {
+    speakingBtn.textContent = 'Listen';
+    speakingBtn.classList.remove('speaking');
+    speakingBtn = null;
+  }
+}
+function toggleSpeak(text, btn) {
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+    btn.textContent = 'Unsupported';
+    setTimeout(() => { btn.textContent = 'Listen'; }, 1500);
+    return;
+  }
+  if (speakingBtn === btn) { stopSpeech(); return; }
+  stopSpeech();
+  const clean = String(text || '')
+    .replace(/```[\s\S]*?```/g, ' Code block. ')
+    .replace(/[`#*>_~]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!clean) return;
+  const u = new SpeechSynthesisUtterance(clean);
+  speakingBtn = btn;
+  btn.textContent = 'Stop audio';
+  btn.classList.add('speaking');
+  u.onend = () => { if (speakingBtn === btn) stopSpeech(); };
+  u.onerror = () => { if (speakingBtn === btn) stopSpeech(); };
+  window.speechSynthesis.speak(u);
+}
+
 function addActions(shell, answer) {
   shell.acts.innerHTML = '';
   if (answer) { const c = document.createElement('button'); c.textContent = 'Copy'; c.onclick = () => copyText(answer, c); shell.acts.appendChild(c); }
+  if (answer && 'speechSynthesis' in window) { const sp = document.createElement('button'); sp.textContent = 'Listen'; sp.onclick = () => toggleSpeak(answer, sp); shell.acts.appendChild(sp); }
   const r = document.createElement('button'); r.className = 'regen'; r.textContent = 'Regenerate';
   r.onclick = () => regenerate(shell.el); shell.acts.appendChild(r);
   const pl = document.createElement('button'); pl.textContent = 'See how this was made'; pl.onclick = openPipeline; shell.acts.appendChild(pl);

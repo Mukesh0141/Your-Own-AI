@@ -259,6 +259,7 @@ details.fold > .fold-body { padding-top: 12px; display: flex; flex-direction: co
 .acts:empty { display: none; }
 .acts button { padding: 5px 11px; font-size: 12px; color: var(--muted); border: 1px solid var(--border); border-radius: 6px; white-space: nowrap; }
 .acts button:hover { color: var(--text); border-color: var(--accent); }
+.acts button.speaking { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .composer { padding: 10px 16px 14px; flex-shrink: 0; }
 .composer-box { display: flex; align-items: flex-end; gap: 8px; background: var(--bg); border: 1px solid var(--border2); border-radius: 12px; padding: 7px 7px 7px 14px; transition: border-color .15s, box-shadow .15s; }
 .composer-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
