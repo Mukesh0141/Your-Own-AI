@@ -28,6 +28,7 @@ static void testDistances() {
     std::vector<float> b{4.0f, 6.0f, 3.0f};
     assert(near(euclidean(a, b), 5.0f));
     assert(near(manhattan(a, b), 7.0f));
+    assert(near(chebyshev(a, b), 4.0f));
     assert(near(cosine(a, a), 0.0f));
     assert(near(cosine({1.0f, 0.0f}, {0.0f, 1.0f}), 1.0f));
     assert(near(cosine({0.0f, 0.0f}, {1.0f, 2.0f}), 1.0f));

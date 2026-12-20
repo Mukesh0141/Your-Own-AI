@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <string>
@@ -40,8 +41,15 @@ inline float manhattan(const std::vector<float>& a, const std::vector<float>& b)
     return s;
 }
 
+inline float chebyshev(const std::vector<float>& a, const std::vector<float>& b) {
+    float m = 0.0f;
+    for (int i = 0; i < (int)a.size(); i++) m = std::max(m, std::abs(a[i] - b[i]));
+    return m;
+}
+
 inline DistFn getDistFn(const std::string& m) {
     if (m == "cosine")    return cosine;
     if (m == "manhattan") return manhattan;
+    if (m == "chebyshev") return chebyshev;
     return euclidean;
 }
