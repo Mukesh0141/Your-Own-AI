@@ -22,5 +22,5 @@ jobs:
       - name: Run HTTP API integration tests
         run: make test-api
 
-      - name: Build scale benchmark CLI
-        run: make bench_runner
+      - name: Run scale benchmarks
+        run: make bench
