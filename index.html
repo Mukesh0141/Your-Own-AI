@@ -1971,7 +1971,26 @@ $('chatInput').addEventListener('input', growInput);
 $('chatInput').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!chatBusy) sendChat(); }
 });
-$('useDocs').addEventListener('change', () => { docsTouched = true; });
+function syncDocsIndicator() {
+  const on = !!$('useDocs').checked;
+  if ($('plusDot')) $('plusDot').hidden = !on;
+  if ($('docsActivePill')) $('docsActivePill').hidden = !on;
+}
+function togglePlusMenu(ev) {
+  ev.stopPropagation();
+  const menu = $('plusMenu'), btn = $('plusBtn');
+  const open = menu.hidden;
+  menu.hidden = !open;
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function closePlusMenu() {
+  const menu = $('plusMenu'), btn = $('plusBtn');
+  if (menu) menu.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('click', e => { if (!e.target.closest('.plus-wrap')) closePlusMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePlusMenu(); });
+$('useDocs').addEventListener('change', () => { docsTouched = true; syncDocsIndicator(); });
 
 function setBusy(b) {
   chatBusy = b;
@@ -2070,7 +2089,7 @@ async function loadModels() {
 }
 async function autoDocsToggle() {
   if (docsTouched) return;
-  try { const r = await fetch(API + '/status'); const d = await r.json(); $('useDocs').checked = (d.docCount || 0) > 0; } catch (_) {}
+  try { const r = await fetch(API + '/status'); const d = await r.json(); $('useDocs').checked = (d.docCount || 0) > 0; syncDocsIndicator(); } catch (_) {}
 }
 
 // ── retrieval from your documents (also highlights them on the map) ──
