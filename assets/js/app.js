@@ -71,3 +71,9 @@ loadItems().then(loadHNSW);
 checkOllamaStatus();
 loadModels();
 
+if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+

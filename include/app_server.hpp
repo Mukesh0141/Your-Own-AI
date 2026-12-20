@@ -429,13 +429,19 @@ inline void registerRoutes(
         svr.set_file_extension_and_mimetype_mapping("svg", "image/svg+xml");
         svr.set_mount_point("/assets", "./assets");
 
-        svr.Get("/", [](const httplib::Request&, httplib::Response& res) {
-            std::ifstream f("index.html");
+        auto serveFile = [](const char* path, const char* mime, httplib::Response& res) {
+            std::ifstream f(path);
             if (!f.is_open()) { res.status = 404; return; }
             res.set_content(
                 std::string(std::istreambuf_iterator<char>(f),
                             std::istreambuf_iterator<char>()),
-                "text/html");
+                mime);
+        };
+        svr.Get("/", [serveFile](const httplib::Request&, httplib::Response& res) {
+            serveFile("index.html", "text/html", res);
+        });
+        svr.Get("/sw.js", [serveFile](const httplib::Request&, httplib::Response& res) {
+            serveFile("assets/sw.js", "application/javascript", res);
         });
     }
 }
