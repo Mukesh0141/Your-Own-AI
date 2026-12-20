@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mukesh-ai-shell-v1';
+const CACHE_NAME = 'mukesh-ai-shell-v2';
 const APP_SHELL = [
   '/',
   '/assets/css/tokens.css',
@@ -16,7 +16,7 @@ const APP_SHELL = [
   '/assets/manifest.webmanifest'
 ];
 
-const API_ROUTE_RE = /^\/(search|insert|insert-batch|delete|items|benchmark|hnsw-info|doc|status|stats|ollama)(\/|$)/;
+const API_ROUTE_RE = /^\/(search|insert|insert-batch|delete|items|benchmark|hnsw-info|doc|status|stats|ollama|health|export)(\/|$)/;
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -41,24 +41,16 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
   if (API_ROUTE_RE.test(url.pathname)) return;
 
+  // Network-first with offline cache fallback so UI updates apply immediately
   event.respondWith(
-    caches.match(req).then(cached => {
-      if (cached) {
-        // Refresh cached shell entry in background so edits propagate without breaking offline support
-        fetch(req).then(res => {
-          if (res && res.ok) {
-            caches.open(CACHE_NAME).then(c => c.put(req, res.clone()));
-          }
-        }).catch(() => {});
-        return cached;
-      }
-      return fetch(req).then(res => {
+    fetch(req)
+      .then(res => {
         if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then(c => c.put(req, copy));
         }
         return res;
-      });
-    })
+      })
+      .catch(() => caches.match(req))
   );
 });
