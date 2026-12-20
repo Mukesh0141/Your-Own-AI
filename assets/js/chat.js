@@ -310,8 +310,34 @@ function importChatsFile(inp) {
   });
 }
 
+function renderHistoryItems(query) {
+  const list = $('histList');
+  if (!list) return;
+  list.innerHTML = '';
+  if (!chats.length) {
+    const em = document.createElement('div'); em.className = 'hist-empty'; em.textContent = 'No saved chats yet.';
+    list.appendChild(em); return;
+  }
+  const q = String(query || '').trim().toLowerCase();
+  const matched = q ? chats.filter(c => (c.title || '').toLowerCase().includes(q)) : chats;
+  if (!matched.length) {
+    const em = document.createElement('div'); em.className = 'hist-empty'; em.textContent = 'No chats match your search.';
+    list.appendChild(em); return;
+  }
+  matched.forEach(c => {
+    const d = document.createElement('div'); d.className = 'hist-item' + (c.id === currentChatId ? ' active' : '');
+    d.onclick = () => openChat(c.id);
+    d.innerHTML = '<span class="t">' + escHtml(c.title) + '</span><span class="d">' +
+      new Date(c.ts).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '</span>';
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = 'Delete chat'; x.setAttribute('aria-label','Delete chat');
+    x.onclick = ev => deleteChat(c.id, ev); d.appendChild(x);
+    list.appendChild(d);
+  });
+}
+
 function renderHistory() {
   const p = $('histPanel');
+  const prevQ = $('histSearch') ? $('histSearch').value : '';
   p.innerHTML = '';
   const bar = document.createElement('div');
   bar.className = 'hist-tools';
@@ -321,19 +347,19 @@ function renderHistory() {
     '<button type="button" onclick="document.getElementById(\'histImportFile\').click()">Import JSON</button>' +
     '<input type="file" id="histImportFile" accept=".json,application/json" hidden onchange="importChatsFile(this)">';
   p.appendChild(bar);
-  if (!chats.length) {
-    const em = document.createElement('div'); em.className = 'hist-empty'; em.textContent = 'No saved chats yet.';
-    p.appendChild(em); return;
+  if (chats.length) {
+    const inp = document.createElement('input');
+    inp.type = 'search'; inp.id = 'histSearch'; inp.className = 'hist-search';
+    inp.placeholder = 'Filter conversations…';
+    inp.value = prevQ;
+    inp.oninput = () => renderHistoryItems(inp.value);
+    inp.onclick = ev => ev.stopPropagation();
+    p.appendChild(inp);
   }
-  chats.forEach(c => {
-    const d = document.createElement('div'); d.className = 'hist-item' + (c.id === currentChatId ? ' active' : '');
-    d.onclick = () => openChat(c.id);
-    d.innerHTML = '<span class="t">' + escHtml(c.title) + '</span><span class="d">' +
-      new Date(c.ts).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '</span>';
-    const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = 'Delete chat'; x.setAttribute('aria-label','Delete chat');
-    x.onclick = ev => deleteChat(c.id, ev); d.appendChild(x);
-    p.appendChild(d);
-  });
+  const list = document.createElement('div');
+  list.id = 'histList';
+  p.appendChild(list);
+  renderHistoryItems(prevQ);
 }
 function toggleHistory(ev) { ev.stopPropagation(); renderHistory(); $('histPanel').classList.toggle('open'); }
 function closeHistory() { $('histPanel').classList.remove('open'); }

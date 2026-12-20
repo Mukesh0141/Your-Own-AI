@@ -220,6 +220,7 @@ details.fold > .fold-body { padding-top: 12px; display: flex; flex-direction: co
 .hist-tools { display: flex; gap: 6px; padding: 4px 4px 8px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
 .hist-tools button { flex: 1; padding: 5px 7px; font-size: 11.5px; font-weight: 500; border: 1px solid var(--border2); border-radius: 6px; color: var(--muted); white-space: nowrap; transition: color .15s, border-color .15s; }
 .hist-tools button:hover { color: var(--text); border-color: var(--accent); }
+.hist-search { width: 100%; margin: 2px 0 6px; padding: 6px 9px; font-size: 12.5px; border-radius: 7px; }
 .hist-empty { padding: 14px; font-size: 12.5px; color: var(--muted); text-align: center; }
 .hist-item { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 7px; cursor: pointer; font-size: 13px; }
 .hist-item:hover { background: var(--surface-hover); }
