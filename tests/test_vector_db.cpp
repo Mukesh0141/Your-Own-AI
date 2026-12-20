@@ -115,6 +115,9 @@ static void testChunkerAndJson() {
     assert(chunks[0] == "w1 w2 w3 w4 w5");
     assert(chunks[1] == "w4 w5 w6 w7 w8");
 
+    auto proseChunks = chunkText("One two three four. Five six seven eight nine.", 6, 1);
+    assert(proseChunks.size() == 2 && proseChunks[0] == "One two three four.");
+
     std::string body = R"({"metadata":"Quick \"sort\"","category":"cs","embedding":[0.5,0.25],"k":7})";
     std::string meta, cat;
     std::vector<float> emb;
