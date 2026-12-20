@@ -1,5 +1,13 @@
 .git
+.github
 data
-*.exe
 db
 test_runner
+api_test_runner
+bench_runner
+*.exe
+*.o
+*.out
+.vscode
+.idea
+docs

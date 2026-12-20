@@ -1,0 +1,24 @@
+services:
+  mukesh-ai:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      DATA_DIR: "/app/data"
+      OLLAMA_HOST: "ollama:11434"
+    volumes:
+      - vectordb_data:/app/data
+    depends_on:
+      - ollama
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+
+volumes:
+  vectordb_data:
+  ollama_models:
