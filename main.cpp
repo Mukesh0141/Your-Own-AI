@@ -26,6 +26,7 @@
 #include <fstream>
 #include <climits>
 #include <cstdlib>
+#include <filesystem>
 
 static const int DIMS = 16;   // demo vectors
 // Doc embeddings dimension is determined at runtime from Ollama's model output
@@ -444,6 +445,13 @@ int main() {
                 return false;
             });
     });
+
+    // Serve static frontend assets
+    std::error_code assetEc;
+    std::filesystem::create_directories("assets", assetEc);
+    svr.set_file_extension_and_mimetype_mapping("webmanifest", "application/manifest+json");
+    svr.set_file_extension_and_mimetype_mapping("svg", "image/svg+xml");
+    svr.set_mount_point("/assets", "./assets");
 
     // Serve index.html
     svr.Get("/", [](const httplib::Request&, httplib::Response& res) {
