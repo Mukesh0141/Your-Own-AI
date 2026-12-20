@@ -74,10 +74,12 @@ async function quickAddDocFile(inp) {
     const h = document.querySelector('.composer-hint');
     if (h) {
       h.textContent = msg;
-      h.style.display = 'block';
       h.style.color = err ? 'var(--red)' : 'var(--docs)';
       clearTimeout(h._t);
-      h._t = setTimeout(() => { h.textContent = 'Enter to send. Shift+Enter for a new line. Runs locally with Ollama.'; h.style.color = ''; h.style.display = ''; }, 4500);
+      h._t = setTimeout(() => { h.textContent = 'Enter to send. Shift+Enter for a new line. Runs locally with Ollama.'; h.style.color = ''; }, 4500);
+    }
+    if (typeof showToast === 'function' && !msg.startsWith('Reading ')) {
+      showToast(msg, err ? 'err' : 'ok');
     }
   };
   say('Reading ' + f.name + '…');
@@ -165,8 +167,11 @@ async function loadDocList() {
 
 async function deleteDoc(id) {
   try {
-    await fetch(`${API}/doc/delete/${id}`,{method:'DELETE'});
+    const r = await fetch(`${API}/doc/delete/${id}`, { method: 'DELETE' });
     loadDocList(); checkOllamaStatus();
-  } catch(_) {}
+    if (typeof showToast === 'function') showToast(r.ok ? 'Document chunk deleted.' : 'Chunk not found.', r.ok ? 'ok' : 'err');
+  } catch(_) {
+    if (typeof showToast === 'function') showToast('Could not delete document.', 'err');
+  }
 }
 

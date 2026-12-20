@@ -96,14 +96,15 @@ function useSug(btn) { sendChat(btn.dataset.q || btn.textContent); }
 let voiceRec = null, voiceListening = false;
 function voiceHint(msg, err) {
   const h = document.querySelector('.composer-hint');
-  if (!h) return;
-  h.textContent = msg;
-  h.style.display = 'block';
-  h.style.color = err ? 'var(--red)' : 'var(--docs)';
-  clearTimeout(h._vt);
-  if (!voiceListening) {
-    h._vt = setTimeout(() => { h.textContent = 'Enter to send. Shift+Enter for a new line. Runs locally with Ollama.'; h.style.color = ''; h.style.display = ''; }, 3600);
+  if (h) {
+    h.textContent = msg;
+    h.style.color = err ? 'var(--red)' : 'var(--docs)';
+    clearTimeout(h._vt);
+    if (!voiceListening) {
+      h._vt = setTimeout(() => { h.textContent = 'Enter to send. Shift+Enter for a new line. Runs locally with Ollama.'; h.style.color = ''; }, 3600);
+    }
   }
+  if (err && typeof showToast === 'function') showToast(msg, 'err');
 }
 function setMicState(on) {
   voiceListening = on;

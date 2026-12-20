@@ -57,3 +57,23 @@ function applyTheme(theme) {
   if (window._particleBg && typeof window._particleBg.sync === 'function') window._particleBg.sync();
 }
 function toggleTheme() { applyTheme(currentTheme === 'dark' ? 'light' : 'dark'); }
+
+function showToast(msg, type = 'info', durMs = 3600) {
+  let box = $('toastContainer');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'toastContainer';
+    box.className = 'toast-wrap';
+    box.setAttribute('aria-live', 'polite');
+    document.body.appendChild(box);
+  }
+  const el = document.createElement('div');
+  el.className = 'toast toast-' + type;
+  el.textContent = msg;
+  box.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('in'));
+  setTimeout(() => {
+    el.classList.remove('in');
+    setTimeout(() => el.remove(), 220);
+  }, durMs);
+}
