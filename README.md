@@ -18,10 +18,10 @@ Mukesh AI provides a practical demonstration of how vector databases and retriev
 | KD-Tree Search | Vector search using dimensional space partitioning |
 | Brute Force Search | Exact nearest-neighbor search |
 | Hybrid RAG Search | Fuses HNSW cosine similarity + BM25 lexical scoring via Reciprocal Rank Fusion |
-| Distance Metrics | Cosine, Euclidean, and Manhattan distance |
+| Distance Metrics | Cosine, Euclidean, Manhattan, and Chebyshev (`L∞`) distance |
 | Document Embeddings | Generates real embeddings using Ollama (`nomic-embed-text`) |
 | AI Generation | Uses local Ollama models (`llama3.2` default) with streaming replies |
-| Voice & UX | Mic voice input, Read-aloud TTS, Meaning Map click-to-query, Chunk Inspector, Toast alerts, Keyboard shortcuts (`?`), Chat JSON/MD export |
+| Voice & UX | Mic input, Read-aloud TTS, Meaning Map click-to-query & category filters, Edit & Resend, Chunk Inspector & filter, Toast alerts, Shortcuts (`?`, `P`), Chat History filter/export/import |
 | Offline PWA Shell | Cache-first Service Worker (`sw.js`) for UI assets & responsive mobile layout |
 | REST API & CLI | Configurable C++17 server (`--port`, `--data-dir`, `--ollama-host`, `--help`) + `POST /insert-batch` |
 
@@ -259,6 +259,8 @@ See [docs/API.md](docs/API.md) for full request/response schemas and HTTP `400`/
 
 | Method | Endpoint | Description |
 |---|---|---|
+| GET | `/health` | Non-blocking liveness probe (`ok`, `uptimeMs`, `vectors`, `docs`) |
+| GET | `/export` | Download JSON snapshot of demo vectors |
 | GET | `/status` | Checks server and Ollama status |
 | POST | `/doc/insert` | Chunks, embeds, and indexes document text |
 | POST | `/doc/search` | Hybrid HNSW + BM25 RRF document search |
@@ -337,7 +339,10 @@ Your-Own-AI/
 │   ├── test_http_api.cpp       # In-process HTTP API integration tests
 │   └── benchmark_cli.cpp       # Scale benchmark CLI (1K & 10K vectors)
 │
-├── docs/API.md                 # Full REST API specification
+├── docs/
+│   ├── API.md                  # Full REST API specification
+│   └── ARCHITECTURE.md         # Engine internals, RRF scoring & persistence schema
+├── docker-compose.yml          # Multi-container app + Ollama stack
 ├── CONTRIBUTING.md             # Contributor setup and style guide
 ├── LICENSE                     # MIT License
 ├── .clang-format               # C++ formatting rules
@@ -367,6 +372,8 @@ CLI flags supported by `./db`:
 Or run in Docker:
 
 ```bash
+docker compose up --build
+# or standalone app container:
 docker build -t mukesh-ai .
 docker run -p 8080:8080 -e OLLAMA_HOST=host.docker.internal:11434 mukesh-ai
 ```
