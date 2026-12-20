@@ -16,9 +16,10 @@ bin/
 # OS files
 .DS_Store
 Thumbs.db
-test_runner
-data/
 
+# Project binaries & runtime data
 db
 test_runner
+api_test_runner
+bench_runner
 data/
