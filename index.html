@@ -269,34 +269,8 @@
 <div id="tip"></div>
 
 
+<script src="/assets/js/theme.js"></script>
 <script>
-// ════════════════════════════════════════════════════════════
-//  CONSTANTS
-// ════════════════════════════════════════════════════════════
-const API  = location.protocol === 'file:' ? 'http://localhost:8080' : '';
-const DIMS = 16;
-const $ = id => document.getElementById(id);
-const THEME_PALETTES = {
-  dark: {
-    col: { cs:'#3fd8c4', math:'#a99cff', food:'#f6bd60', sports:'#a3e66f', doc:'#7fc8ff', default:'#8396a9' },
-    ink: { bg:'#0a0a0d', line:'#25252c', line2:'#34343d', text:'#f2f2f5', muted:'#9a9aa6', coral:'#6f8cff', grid:'rgba(150,150,166,.14)', planeRGB:'236,230,214', pruned:'rgba(45,69,96,.45)', nodeInk:'#0a0a0d' }
-  },
-  light: {
-    col: { cs:'#0d9488', math:'#6d5ae6', food:'#c97a08', sports:'#4a9618', doc:'#1d6fe8', default:'#64748b' },
-    ink: { bg:'#f7f9fd', line:'#dfe5f0', line2:'#cbd4e4', text:'#111827', muted:'#526075', coral:'#3b66f5', grid:'rgba(100,116,139,.18)', planeRGB:'30,41,59', pruned:'rgba(148,163,184,.45)', nodeInk:'#ffffff' }
-  }
-};
-let currentTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-let COL = { ...THEME_PALETTES[currentTheme].col };
-let DIM_COL = [];
-const INK = { ...THEME_PALETTES[currentTheme].ink };
-function syncDimCols() {
-  DIM_COL = [COL.cs,COL.cs,COL.cs,COL.cs, COL.math,COL.math,COL.math,COL.math,
-             COL.food,COL.food,COL.food,COL.food, COL.sports,COL.sports,COL.sports,COL.sports];
-}
-syncDimCols();
-const MARK = '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M7 22 16 8l9 14M7 22h18" stroke="currentColor" stroke-opacity=".35" stroke-width="1.6" stroke-linejoin="round"/><circle cx="16" cy="8" r="3.6" fill="#5b7cfa"/><circle cx="7" cy="22" r="3" fill="#3fd8c4"/><circle cx="25" cy="22" r="3" fill="#a99cff"/></svg>';
-
 // ════════════════════════════════════════════════════════════
 //  STATE
 // ════════════════════════════════════════════════════════════
@@ -1273,7 +1247,6 @@ const OLLAMA = location.protocol === 'file:' ? 'http://localhost:11434' : '/olla
 const SYSTEM_PROMPT = 'You are Mukesh_AI, a friendly and knowledgeable assistant running locally. Answer clearly and helpfully, and format answers with Markdown (short paragraphs, lists, code blocks). If document context is provided and it is relevant, use it and mention the document title; if it is not relevant, answer from your general knowledge.';
 let chatMsgs = [], chatBusy = false, chatAbort = null, docsTouched = false;
 // ── tiny Markdown renderer (headings, lists, bold, italics, inline + fenced code) ──
-function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function inlineMd(t) {
   return t.replace(/`([^`\n]+)`/g, '<code>$1</code>')
           .replace(/\*\*([^\s*](?:[^*\n]*[^\s*])?)\*\*/g, '<strong>$1</strong>')
@@ -1580,75 +1553,10 @@ async function runChat() {
 //  BOOT
 // ════════════════════════════════════════════════════════════
 $('algoDesc').textContent = ALGO_INFO.hnsw;
-// ════════════════════════════════════════════════════════════
-//  APP SHELL  — pages: Chat (home), Vector lab, Documents
-// ════════════════════════════════════════════════════════════
-const USER_NAME = 'Mukesh';          // shown in the greeting on the home page
-let currentPage = 'home';
-
-function goPage(name) {
-  currentPage = name;
-  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'page-' + name));
-  document.querySelectorAll('.rail-btn[data-page]').forEach(b => b.classList.toggle('on', b.dataset.page === name));
-  document.querySelector('.main').dataset.page = name;
-  const act = $('topAction');
-  if (name === 'home') { act.innerHTML = ICON.lab + 'Vector lab'; act.onclick = () => goPage('lab'); }
-  else { act.innerHTML = ICON.chat + 'Back to chat'; act.onclick = () => goPage('home'); }
-  if (name === 'docs') loadDocList();
-  if (name === 'home') { autoDocsToggle(); setTimeout(() => $('chatInput').focus(), 60); }
-  if (name === 'lab') setTimeout(resize, 30);
-  closeHistory();
-}
-function openPipeline() { goPage('lab'); setView('flow', true); }
-function syncHome() { $('page-home').classList.toggle('chatting', $('welcome').style.display === 'none'); }
-function updateDocsStrip(n) {
-  if (n == null) return;
-  if ($('ccTitle')) $('ccTitle').textContent = n ? n + ' document' + (n > 1 ? 's' : '') + ' ready to search' : 'Answer from your own files';
-  if (!docsTouched && $('useDocs')) { $('useDocs').checked = n > 0; syncDocsIndicator(); }
-}
-const ICON = {
-  lab:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="8" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M7.9 6.5l8.2 1M7 8l4 8M16.9 9.9 13 16"/></svg>',
-  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
-  sun:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
-  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
-};
-
-function applyTheme(theme) {
-  currentTheme = theme === 'light' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = currentTheme;
-  try { localStorage.setItem('theme', currentTheme); } catch (_) {}
-  const pal = THEME_PALETTES[currentTheme];
-  COL = { ...pal.col };
-  Object.assign(INK, pal.ink);
-  syncDimCols();
-  const btn = $('themeToggle');
-  if (btn) {
-    const next = currentTheme === 'dark' ? 'light' : 'dark';
-    btn.innerHTML = currentTheme === 'dark' ? ICON.sun : ICON.moon;
-    btn.title = 'Switch to ' + next + ' mode';
-    btn.setAttribute('aria-label', 'Switch to ' + next + ' mode');
-  }
-  resize();
-  if (searchResults && searchResults.length) renderResults(searchResults);
-  if (lastQueryEmb) drawVecChart(lastQueryEmb);
-  if (window.robot && typeof window.robot.setTheme === 'function') window.robot.setTheme(currentTheme);
-  if (window._particleBg && typeof window._particleBg.sync === 'function') window._particleBg.sync();
-}
-function toggleTheme() { applyTheme(currentTheme === 'dark' ? 'light' : 'dark'); }
-
-$('greetName').textContent = 'Hi ' + USER_NAME + ',';
-applyTheme(currentTheme);
-goPage('home');
-
-setView('map');
-resize(); requestAnimationFrame(frame);
-loadItems().then(loadHNSW);
-checkOllamaStatus();
-loadModels();
-
 </script>
 <script src="/assets/js/docgen.js"></script>
 <script src="/assets/js/robot.js"></script>
 <script src="/assets/js/particles.js"></script>
+<script src="/assets/js/app.js"></script>
 </body>
 </html>
