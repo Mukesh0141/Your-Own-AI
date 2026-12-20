@@ -1,0 +1,20 @@
+name: C++ Build and Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build server binary
+        run: make all
+
+      - name: Run C++ unit tests
+        run: make test
