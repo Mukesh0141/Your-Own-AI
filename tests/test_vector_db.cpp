@@ -171,8 +171,10 @@ static void testBM25AndHybridSearch() {
     idx.insert(3, "Brute force linear scan cosine distance");
     assert(idx.size() == 3);
 
-    auto bmHits = idx.search("navigable graph", 2);
+    auto bmHits = idx.search("what are the navigable graphs", 2);
     assert(!bmHits.empty() && bmHits[0].second == 1);
+    auto toks = BM25Index::tokenize("The algorithms and graphs!");
+    assert(toks.size() == 2 && toks[0] == "algorithm" && toks[1] == "graph");
 
     idx.remove(1);
     assert(idx.size() == 2);

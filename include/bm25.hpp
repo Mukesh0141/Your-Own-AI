@@ -5,6 +5,7 @@
 #include <cmath>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -19,6 +20,26 @@ class BM25Index {
     long long totalLen = 0;
 
 public:
+    static const std::unordered_set<std::string>& stopWords() {
+        static const std::unordered_set<std::string> sw = {
+            "a", "an", "and", "are", "as", "at", "be", "by", "for", "from",
+            "how", "in", "is", "it", "of", "on", "or", "that", "the", "this",
+            "to", "was", "were", "what", "which", "who", "why", "with"
+        };
+        return sw;
+    }
+
+    static void pushToken(std::vector<std::string>& out, std::string& cur) {
+        if (cur.empty()) return;
+        if (!stopWords().count(cur)) {
+            if (cur.size() > 4 && cur.back() == 's' && cur[cur.size() - 2] != 's') {
+                cur.pop_back();
+            }
+            if (!stopWords().count(cur)) out.push_back(cur);
+        }
+        cur.clear();
+    }
+
     static std::vector<std::string> tokenize(const std::string& text) {
         std::vector<std::string> out;
         std::string cur;
@@ -26,11 +47,10 @@ public:
             if (std::isalnum(c)) {
                 cur.push_back(static_cast<char>(std::tolower(c)));
             } else if (!cur.empty()) {
-                out.push_back(cur);
-                cur.clear();
+                pushToken(out, cur);
             }
         }
-        if (!cur.empty()) out.push_back(cur);
+        pushToken(out, cur);
         return out;
     }
 
