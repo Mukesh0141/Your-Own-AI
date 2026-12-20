@@ -85,7 +85,7 @@ const ALGO_INFO = {
 const VIEWS = {
   map:   { title:'Meaning map',
            text:'Every dot is a piece of text turned into 16 numbers, then flattened to 2D so you can see it. Dots that sit close together mean similar things.',
-           idle:'Hover a dot to read it. Run a search to see where your query lands.' },
+           idle:'Hover a dot to read it, or click anywhere on the map to query that neighborhood.' },
   graph: { title:'HNSW graph',
            text:'Vectors live on stacked layers. The top layer holds a few vectors with long links, and each layer down adds more. A search enters at the top, hops toward your query, then drops a layer.',
            idle:'Run a search to watch it travel down the layers.' },
@@ -144,6 +144,7 @@ function setView(v, pin) {
   document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   $('flow').classList.toggle('on', v === 'flow');
   sc.style.visibility = v === 'flow' ? 'hidden' : 'visible';
+  sc.style.cursor = v === 'map' ? 'crosshair' : 'default';
   $('legendFloat').style.display = v === 'flow' ? 'none' : '';
   $('replayBtn').style.visibility = (v === 'flow' || !trace) ? 'hidden' : 'visible';
   hoverNode = null; $('tip').style.display = 'none';
@@ -603,6 +604,30 @@ sc.addEventListener('mousemove', e => {
   } else { hoverItem = null; hoverNode = null; tip.style.display = 'none'; }
 });
 sc.addEventListener('mouseleave', () => { hoverItem = null; hoverNode = null; $('tip').style.display = 'none'; });
+sc.addEventListener('click', e => {
+  if (view !== 'map' || !pcaPoints.length) return;
+  const rect = sc.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const L = 56, R = 56, T = 48, B = 64;
+  if (mx < L - 16 || mx > W - R + 16 || my < T - 16 || my > H - B + 16) return;
+  const u = Math.max(0, Math.min(1, (mx - L) / Math.max(1, W - L - R)));
+  const v = Math.max(0, Math.min(1, (H - B - my) / Math.max(1, H - T - B)));
+  const emb = new Array(DIMS).fill(0);
+  let wSum = 0;
+  for (const pt of pcaPoints) {
+    const du = pt.u - u, dv = pt.v - v;
+    const w = 1 / (du * du + dv * dv + 0.0025);
+    for (let i = 0; i < DIMS; i++) emb[i] += pt.item.embedding[i] * w;
+    wSum += w;
+  }
+  if (wSum <= 0) return;
+  for (let i = 0; i < DIMS; i++) emb[i] = +(emb[i] / wSum).toFixed(4);
+  const customPt = {
+    x: bounds.minX + u * (bounds.maxX - bounds.minX),
+    y: bounds.minY + v * (bounds.maxY - bounds.minY)
+  };
+  viewPinned = true;
+  executeVectorSearch(emb, customPt, true);
+});
 
 // ════════════════════════════════════════════════════════════
 //  RAG PIPELINE  — a live view of what "Use my documents" does
@@ -688,7 +713,11 @@ function setQuery(t) { $('qInput').value = t; runSearch(); }
 
 async function runSearch() {
   const text = $('qInput').value.trim(); if (!text) { $('qInput').focus(); return; }
-  const emb = textToEmbedding(text), k = parseInt($('kSlider').value), metric = $('metric').value, algo = selAlgo;
+  await executeVectorSearch(textToEmbedding(text), null, false);
+}
+
+async function executeVectorSearch(emb, customQueryPt, keepCurrentView) {
+  const k = parseInt($('kSlider').value), metric = $('metric').value, algo = selAlgo;
   const btn = $('searchBtn'); btn.disabled = true;
   try {
     const r = await fetch(`${API}/search?v=${emb.join(',')}&k=${k}&metric=${metric}&algo=${algo}`), data = await r.json();
@@ -699,7 +728,9 @@ async function runSearch() {
     const us = data.latencyUs || 0;
     $('latBig').innerHTML = us < 1000 ? us + '<span class="u">μs</span>' : (us / 1000).toFixed(2) + '<span class="u">ms</span>';
     $('latSub').textContent = ALGO_NAME[algo] + ', ' + metric + ', top ' + k;
-    if (searchResults.length > 0) {
+    if (customQueryPt) {
+      queryPt = customQueryPt;
+    } else if (searchResults.length > 0) {
       let sx = 0, sy = 0, sw = 0;
       for (let i = 0; i < Math.min(3, searchResults.length); i++) {
         const pt = pcaPoints.find(p => p.item.id === searchResults[i].id);
@@ -709,7 +740,7 @@ async function runSearch() {
     }
     trace = buildTrace(algo, emb, k, metric, us);
     $('workStat').innerHTML = trace ? 'Looked at <b>' + trace.touched + '</b> of ' + trace.n + ' vectors' : '';
-    if (!viewPinned) setView(ALGO_VIEW[algo]); else setView(view);
+    if (!keepCurrentView && !viewPinned) setView(ALGO_VIEW[algo]); else setView(view);
     startReplay();
     lastQueryEmb = emb;
     renderResults(searchResults); $('vecSec').style.display = ''; drawVecChart(emb);
