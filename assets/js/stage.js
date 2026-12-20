@@ -105,7 +105,15 @@ const DIST = {
 };
 
 // ── state ──
-let view = 'map', viewPinned = false, lastDataView = 'map', serverUp = true;
+let view = 'map', viewPinned = false, lastDataView = 'map', serverUp = true, activeCatFilter = null;
+function toggleCatFilter(cat, btn) {
+  activeCatFilter = (activeCatFilter === cat) ? null : cat;
+  const wrap = $('legendFloat');
+  if (wrap) {
+    wrap.classList.toggle('filtering', !!activeCatFilter);
+    wrap.querySelectorAll('.legend-chip').forEach(b => b.classList.toggle('on', b.dataset.cat === activeCatFilter));
+  }
+}
 let ptById = new Map(), embById = new Map(), kd = null, hg = null, clusters = [];
 let trace = null, hitRank = new Map(), hoverNode = null;
 let W = 0, H = 0, dpr = 1, targets = [];
@@ -438,6 +446,7 @@ function drawMap(now, pr) {
     const isHit = hitIds.has(id) && hits, isSeen = seen(id, pr);
     let a = 1;
     if (trace && !pr.done) a = isSeen ? 1 : .35; else if (hitIds.size && !isHit) a = .5;
+    if (activeCatFilter && pt.item.category !== activeCatFilter && !isHit) a = Math.min(a, .14);
     glow(x, y, isHit ? 7.5 : 5.5, col, a);
     if (isSeen) ring(x, y, 11, INK.text, 1, .5);
     if (cur && cur.id === id && !pr.done) ring(x, y, 14 + (reduceMotion ? 0 : Math.sin(now / 150) * 1.5), INK.coral, 2);
@@ -513,7 +522,9 @@ function drawGraph(now, pr) {
       if (ml < l) continue; const p = ptById.get(id); if (!p) continue; const xy = pos(id, l); if (!xy) continue;
       const col = colOf(p.item), isSeen = trace && trace.visitL.has(id + '@' + l) && trace.visitL.get(id + '@' + l) <= pr.i;
       const isHit = l === 0 && hitIds.has(id) && hits, r = l === 0 ? 4.2 : 5.2;
-      glow(xy[0], xy[1], r, col, trace && !pr.done && !isSeen ? .55 : 1);
+      let ga = (trace && !pr.done && !isSeen) ? .55 : 1;
+      if (activeCatFilter && p.item.category !== activeCatFilter && !isHit) ga = Math.min(ga, .14);
+      glow(xy[0], xy[1], r, col, ga);
       if (isSeen) ring(xy[0], xy[1], r + 5, INK.text, 1, .55);
       if (hov === id) ring(xy[0], xy[1], r + 6, INK.coral, 1.5);
       if (isHit) { ring(xy[0], xy[1], r + 7, INK.coral, 1.5, .95); label((hitRank.get(id) || '') + '  ' + short(p.item.metadata, 24), xy[0] + 16, xy[1] - 62 + (hitRank.get(id) || 1) * 15, { font:'12.5px "Plus Jakarta Sans", sans-serif' }); }
@@ -570,7 +581,8 @@ function drawTree(now, pr) {
   for (const n of kd.nodes) {
     const id = n.item.id, [x, y] = treeXY(n), col = colOf(n.item), vis = seen(id, pr) && kdTrace, dead = prunedNow(id);
     const isHit = hitIds.has(id) && hits, r = 11.5;
-    ctx.globalAlpha = dead ? .3 : 1;
+    const catDim = activeCatFilter && n.item.category !== activeCatFilter && !isHit;
+    ctx.globalAlpha = dead ? .3 : (catDim ? .18 : 1);
     ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832);
     ctx.fillStyle = vis || isHit ? col : INK.bg; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.stroke();
     label('d' + (n.ax + 1), x, y + .5, { font:'500 9px "IBM Plex Mono", monospace', color: vis || isHit ? INK.nodeInk : col, align:'center', halo:false });

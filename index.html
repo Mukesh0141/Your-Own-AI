@@ -193,12 +193,12 @@
     <div class="stage-body" id="stageBody">
       <canvas id="scatter"></canvas>
       <div class="flow" id="flow"></div>
-      <div class="legend-float" id="legendFloat">
-        <span><i style="background:var(--cs)"></i>Algorithms</span>
-        <span><i style="background:var(--math)"></i>Mathematics</span>
-        <span><i style="background:var(--food)"></i>Food</span>
-        <span><i style="background:var(--sports)"></i>Sports</span>
-        <span><i style="background:var(--docs)"></i>Your documents</span>
+      <div class="legend-float" id="legendFloat" role="group" aria-label="Filter vectors by category">
+        <button type="button" class="legend-chip" data-cat="cs" onclick="toggleCatFilter('cs', this)"><i style="background:var(--cs)"></i>Algorithms</button>
+        <button type="button" class="legend-chip" data-cat="math" onclick="toggleCatFilter('math', this)"><i style="background:var(--math)"></i>Mathematics</button>
+        <button type="button" class="legend-chip" data-cat="food" onclick="toggleCatFilter('food', this)"><i style="background:var(--food)"></i>Food</button>
+        <button type="button" class="legend-chip" data-cat="sports" onclick="toggleCatFilter('sports', this)"><i style="background:var(--sports)"></i>Sports</button>
+        <button type="button" class="legend-chip" data-cat="doc" onclick="toggleCatFilter('doc', this)"><i style="background:var(--docs)"></i>Your documents</button>
       </div>
     </div>
     <div class="stage-caption">
