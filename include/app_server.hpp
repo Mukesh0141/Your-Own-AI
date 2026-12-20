@@ -9,6 +9,7 @@
 #include "persistence.hpp"
 #include "vector_db.hpp"
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -17,6 +18,21 @@
 #include <vector>
 
 namespace app_server {
+
+inline std::string serializeVectorItems(const std::vector<VectorItem>& items) {
+    std::ostringstream ss;
+    ss << '[';
+    for (size_t i = 0; i < items.size(); i++) {
+        if (i) ss << ',';
+        const auto& v = items[i];
+        ss << "{\"id\":"        << v.id
+           << ",\"metadata\":"  << jS(v.metadata)
+           << ",\"category\":"  << jS(v.category)
+           << ",\"embedding\":" << jVec(v.emb) << '}';
+    }
+    ss << ']';
+    return ss.str();
+}
 
 inline std::string serializeDocContexts(
     const std::vector<std::pair<float, DocItem>>& hits)
@@ -138,17 +154,17 @@ inline void registerRoutes(
 
     svr.Get("/items", [&db](const httplib::Request&, httplib::Response& res) {
         cors(res);
+        res.set_content(serializeVectorItems(db.all()), "application/json");
+    });
+
+    svr.Get("/export", [&db, dims](const httplib::Request&, httplib::Response& res) {
+        cors(res);
         auto items = db.all();
-        std::ostringstream ss; ss << '[';
-        for (size_t i = 0; i < items.size(); i++) {
-            if (i) ss << ',';
-            auto& v = items[i];
-            ss << "{\"id\":"        << v.id
-               << ",\"metadata\":"  << jS(v.metadata)
-               << ",\"category\":"  << jS(v.category)
-               << ",\"embedding\":" << jVec(v.emb) << '}';
-        }
-        ss << ']';
+        std::ostringstream ss;
+        ss << "{\"dims\":" << dims
+           << ",\"count\":" << items.size()
+           << ",\"items\":" << serializeVectorItems(items) << '}';
+        res.set_header("Content-Disposition", "attachment; filename=\"vectors-export.json\"");
         res.set_content(ss.str(), "application/json");
     });
 
@@ -357,6 +373,19 @@ inline void registerRoutes(
     });
 
     // ── STATUS & STATS ────────────────────────────────────────────────
+
+    const auto startTp = std::chrono::steady_clock::now();
+    svr.Get("/health", [&db, &docDB, startTp](const httplib::Request&, httplib::Response& res) {
+        cors(res);
+        auto upMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - startTp).count();
+        std::ostringstream ss;
+        ss << "{\"ok\":true"
+           << ",\"uptimeMs\":" << upMs
+           << ",\"vectors\":"  << db.size()
+           << ",\"docs\":"     << docDB.size() << '}';
+        res.set_content(ss.str(), "application/json");
+    });
 
     svr.Get("/status", [&db, &docDB, &ollama, dims](const httplib::Request&, httplib::Response& res) {
         cors(res);

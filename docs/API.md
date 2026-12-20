@@ -39,6 +39,9 @@ Remove a vector by numeric ID from all indices (Brute Force, KD-Tree rebuild, HN
 ### `GET /items`
 Return all stored demo vectors (`[{id, metadata, category, embedding}, ...]`).
 
+### `GET /export`
+Download a JSON snapshot (`{dims, count, items}`) of all stored demo vectors.
+
 ### `GET /benchmark`
 Time Brute Force, KD-Tree, and HNSW side-by-side on the current store for a query vector `v`, `k`, `metric`.
 - **Responses**: `200 OK` `{"bruteforceUs":...,"kdtreeUs":...,"hnswUs":...,"itemCount":...}` or `400 Bad Request`.
@@ -72,6 +75,7 @@ Full RAG pipeline: retrieve hybrid contexts via `/doc/search` logic, construct p
 
 ## Server & Proxy Routes
 
+- `GET /health` — Non-blocking liveness probe (`ok`, `uptimeMs`, `vectors`, `docs`)
 - `GET /status` — Ollama availability, model names, document chunk count, and vector count
 - `GET /stats` — Vector store count, dimension count, supported algorithms and metrics
 - `GET /ollama/api/tags` — Proxy to Ollama `/api/tags` (`502` if Ollama unreachable)
