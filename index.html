@@ -274,6 +274,23 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="chunkModal" hidden role="dialog" aria-modal="true" aria-labelledby="chunkModalTitle" onclick="if(event.target===this)closeChunkModal()">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="chunkModalTitle">Chunk details</div>
+        <div class="modal-sub" id="chunkModalMeta"></div>
+      </div>
+      <button type="button" class="modal-close" onclick="closeChunkModal()" aria-label="Close">✕</button>
+    </div>
+    <pre class="chunk-full" id="chunkModalBody"></pre>
+    <div class="modal-foot">
+      <button type="button" class="btn-s" style="width:auto" onclick="copyText($('chunkModalBody').textContent, this)">Copy text</button>
+      <button type="button" class="btn-white" onclick="closeChunkModal()">Close</button>
+    </div>
+  </div>
+</div>
+
 <div id="tip"></div>
 <div id="toastContainer" class="toast-wrap" aria-live="polite"></div>
 

@@ -87,6 +87,9 @@ int main() {
     auto rDocDelMissing = cli.Delete("/doc/delete/99999");
     assert(rDocDelMissing && rDocDelMissing->status == 404);
 
+    auto rDocChunkMissing = cli.Get("/doc/chunks/99999");
+    assert(rDocChunkMissing && rDocChunkMissing->status == 404);
+
     // 8. Validation on document endpoints
     auto rBadDocSearch = cli.Post("/doc/search", R"({"question":""})", "application/json");
     assert(rBadDocSearch && rBadDocSearch->status == 400);

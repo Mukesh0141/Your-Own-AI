@@ -155,14 +155,39 @@ async function loadDocList() {
     }
     document.getElementById('docList').innerHTML=docs.map(d=>`
       <div class="dcard">
-        <div class="dcard-title">${d.title}</div>
-        <div class="dcard-preview">${d.preview}</div>
+        <div class="dcard-title">${escHtml(d.title)}</div>
+        <div class="dcard-preview">${escHtml(d.preview)}</div>
         <div class="dcard-foot">
           <span class="dcard-words">${d.words} words</span>
-          <button class="del" onclick="deleteDoc(${d.id})">Delete</button>
+          <div class="dcard-actions">
+            <button type="button" class="inspect-btn" onclick="inspectDoc(${d.id})">Inspect</button>
+            <button type="button" class="del" onclick="deleteDoc(${d.id})">Delete</button>
+          </div>
         </div>
       </div>`).join('');
   } catch(_) {}
+}
+
+async function inspectDoc(id) {
+  try {
+    const r = await fetch(`${API}/doc/chunks/${id}`);
+    if (!r.ok) {
+      if (typeof showToast === 'function') showToast('Could not load chunk #' + id, 'err');
+      return;
+    }
+    const d = await r.json();
+    $('chunkModalTitle').textContent = d.title || ('Chunk #' + id);
+    $('chunkModalMeta').textContent = `ID #${d.id} · ${d.words} words · ${d.dims || 0}D embedding`;
+    $('chunkModalBody').textContent = d.text || '';
+    $('chunkModal').hidden = false;
+  } catch (_) {
+    if (typeof showToast === 'function') showToast('Could not reach server to inspect chunk.', 'err');
+  }
+}
+
+function closeChunkModal() {
+  const m = $('chunkModal');
+  if (m) m.hidden = true;
 }
 
 async function deleteDoc(id) {

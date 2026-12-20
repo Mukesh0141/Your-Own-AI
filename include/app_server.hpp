@@ -271,6 +271,26 @@ inline void registerRoutes(
         res.set_content(ss.str(), "application/json");
     });
 
+    svr.Get(R"(/doc/chunks/(\d+))", [&docDB](const httplib::Request& req, httplib::Response& res) {
+        cors(res);
+        int id = std::stoi(req.matches[1]);
+        auto docs = docDB.all();
+        for (const auto& d : docs) {
+            if (d.id == id) {
+                std::ostringstream ss;
+                ss << "{\"id\":" << d.id
+                   << ",\"title\":" << jS(d.title)
+                   << ",\"text\":" << jS(d.text)
+                   << ",\"words\":" << (int)std::count(d.text.begin(), d.text.end(), ' ') + 1
+                   << ",\"dims\":" << d.emb.size() << '}';
+                res.set_content(ss.str(), "application/json");
+                return;
+            }
+        }
+        res.status = 404;
+        res.set_content("{\"error\":\"chunk not found\"}", "application/json");
+    });
+
     svr.Post("/doc/search", [&docDB, &ollama](const httplib::Request& req, httplib::Response& res) {
         cors(res);
         auto question = extractStr(req.body, "question");
