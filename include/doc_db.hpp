@@ -1,5 +1,6 @@
 #pragma once
 
+#include "bm25.hpp"
 #include "bruteforce.hpp"
 #include "distance.hpp"
 #include "hnsw.hpp"
@@ -21,6 +22,7 @@ class DocumentDB {
     std::unordered_map<int, DocItem> store;
     HNSW       hnsw;
     BruteForce bf;
+    BM25Index  bm25;
     std::mutex mu;
     int nextId = 1;
     int dims   = 0;
@@ -38,6 +40,7 @@ public:
         VectorItem vi{item.id, title, "doc", emb};
         hnsw.insert(vi, cosine);
         bf.insert(vi);
+        bm25.insert(item.id, title + " " + text);
         return item.id;
     }
 
@@ -49,6 +52,7 @@ public:
         VectorItem vi{item.id, item.title, "doc", item.emb};
         hnsw.insert(vi, cosine);
         bf.insert(vi);
+        bm25.insert(item.id, item.title + " " + item.text);
     }
 
     std::vector<std::pair<float, DocItem>> search(
@@ -65,12 +69,59 @@ public:
         return out;
     }
 
+    // Hybrid search combining cosine vector search and BM25 via Reciprocal Rank Fusion (RRF)
+    std::vector<std::pair<float, DocItem>> hybridSearch(
+        const std::string& queryText, const std::vector<float>& q,
+        int k, float max_dist = 0.75f)
+    {
+        std::lock_guard<std::mutex> lk(mu);
+        if (store.empty()) return {};
+        int pool = std::max(k * 3, 10);
+        auto vecRaw = (store.size() < 10)
+                      ? bf.knn(q, pool, cosine)
+                      : hnsw.knn(q, pool, 50, cosine);
+        auto lexRaw = bm25.search(queryText, pool);
+
+        std::unordered_map<int, float> distById;
+        std::unordered_map<int, double> rrf;
+        for (size_t i = 0; i < vecRaw.size(); i++) {
+            int id = vecRaw[i].second;
+            float d = vecRaw[i].first;
+            distById[id] = d;
+            if (d <= max_dist) rrf[id] += 1.0 / (60.0 + (double)(i + 1));
+        }
+        for (size_t i = 0; i < lexRaw.size(); i++) {
+            int id = lexRaw[i].second;
+            rrf[id] += 0.85 / (60.0 + (double)(i + 1));
+            if (!distById.count(id) && store.count(id))
+                distById[id] = cosine(q, store.at(id).emb);
+        }
+
+        std::vector<std::pair<double, int>> ranked;
+        ranked.reserve(rrf.size());
+        for (const auto& [id, score] : rrf) {
+            if (store.count(id)) ranked.push_back({score, id});
+        }
+        std::sort(ranked.begin(), ranked.end(), [](const auto& a, const auto& b) {
+            return a.first > b.first;
+        });
+
+        std::vector<std::pair<float, DocItem>> out;
+        for (size_t i = 0; i < ranked.size() && (int)out.size() < k; i++) {
+            int id = ranked[i].second;
+            float d = distById.count(id) ? distById[id] : 1.0f;
+            out.push_back({d, store.at(id)});
+        }
+        return out;
+    }
+
     bool remove(int id) {
         std::lock_guard<std::mutex> lk(mu);
         if (!store.count(id)) return false;
         store.erase(id);
         hnsw.remove(id);
         bf.remove(id);
+        bm25.remove(id);
         return true;
     }
 

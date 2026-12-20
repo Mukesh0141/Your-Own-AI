@@ -315,7 +315,7 @@ int main() {
             res.set_content("{\"error\":\"Ollama unavailable\"}", "application/json"); return;
         }
 
-        auto hits = docDB.search(qEmb, k);
+        auto hits = docDB.hybridSearch(question, qEmb, k);
 
         std::ostringstream ss;
         ss << "{\"contexts\":[";
@@ -347,7 +347,7 @@ int main() {
         }
 
         // Step 2: retrieve top-k relevant chunks
-        auto hits = docDB.search(qEmb, k);
+        auto hits = docDB.hybridSearch(question, qEmb, k);
 
         // Step 3: build prompt
         std::ostringstream ctx;
