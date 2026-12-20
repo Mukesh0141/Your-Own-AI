@@ -407,7 +407,7 @@ inline void registerRoutes(
         ss << "{\"count\":"      << db.size()
            << ",\"dims\":"       << dims
            << ",\"algorithms\":[\"bruteforce\",\"kdtree\",\"hnsw\"]"
-           << ",\"metrics\":[\"euclidean\",\"cosine\",\"manhattan\"]}";
+           << ",\"metrics\":[\"euclidean\",\"cosine\",\"manhattan\",\"chebyshev\"]}";
         res.set_content(ss.str(), "application/json");
     });
 

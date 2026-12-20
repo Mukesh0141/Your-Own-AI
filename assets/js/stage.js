@@ -100,7 +100,8 @@ const VIEWS = {
 const DIST = {
   cosine: (a,b) => { let d=0,x=0,y=0; for (let i=0;i<a.length;i++){ d+=a[i]*b[i]; x+=a[i]*a[i]; y+=b[i]*b[i]; } return (x<1e-9||y<1e-9) ? 1 : 1 - d/(Math.sqrt(x)*Math.sqrt(y)); },
   euclidean: (a,b) => { let s=0; for (let i=0;i<a.length;i++){ const d=a[i]-b[i]; s+=d*d; } return Math.sqrt(s); },
-  manhattan: (a,b) => { let s=0; for (let i=0;i<a.length;i++) s+=Math.abs(a[i]-b[i]); return s; }
+  manhattan: (a,b) => { let s=0; for (let i=0;i<a.length;i++) s+=Math.abs(a[i]-b[i]); return s; },
+  chebyshev: (a,b) => { let m=0; for (let i=0;i<a.length;i++) m=Math.max(m, Math.abs(a[i]-b[i])); return m; }
 };
 
 // ── state ──
