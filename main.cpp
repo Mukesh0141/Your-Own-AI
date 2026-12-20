@@ -158,6 +158,7 @@ int main(int argc, char** argv) {
         cors(res);
         auto q = parseVec(req.get_param_value("v"));
         if ((int)q.size() != DIMS) {
+            res.status = 400;
             res.set_content("{\"error\":\"need " + std::to_string(DIMS) + "D vector\"}",
                             "application/json"); return;
         }
@@ -188,6 +189,7 @@ int main(int argc, char** argv) {
         cors(res);
         std::string meta, cat; std::vector<float> emb;
         if (!parseBody(req.body, meta, cat, emb) || (int)emb.size() != DIMS) {
+            res.status = 400;
             res.set_content("{\"error\":\"invalid body\"}", "application/json"); return;
         }
         int id = db.insert(meta, cat, emb, getDistFn("cosine"));
@@ -195,11 +197,41 @@ int main(int argc, char** argv) {
         res.set_content("{\"id\":" + std::to_string(id) + "}", "application/json");
     });
 
+    svr.Post("/insert-batch", [&](const httplib::Request& req, httplib::Response& res) {
+        cors(res);
+        std::vector<BatchItemInput> items;
+        if (!parseBatchBody(req.body, items)) {
+            res.status = 400;
+            res.set_content("{\"error\":\"invalid batch body\"}", "application/json");
+            return;
+        }
+        for (const auto& it : items) {
+            if ((int)it.embedding.size() != DIMS) {
+                res.status = 400;
+                res.set_content("{\"error\":\"each vector must be " + std::to_string(DIMS) + "D\"}",
+                                "application/json");
+                return;
+            }
+        }
+        std::ostringstream ss;
+        ss << "{\"ids\":[";
+        auto dist = getDistFn("cosine");
+        for (size_t i = 0; i < items.size(); ++i) {
+            int id = db.insert(items[i].metadata, items[i].category, items[i].embedding, dist);
+            if (i) ss << ',';
+            ss << id;
+        }
+        persistence::saveVectors(vecPath, db);
+        ss << "],\"count\":" << items.size() << '}';
+        res.set_content(ss.str(), "application/json");
+    });
+
     svr.Delete(R"(/delete/(\d+))", [&](const httplib::Request& req, httplib::Response& res) {
         cors(res);
         int id  = std::stoi(req.matches[1]);
         bool ok = db.remove(id);
-        if (ok) persistence::saveVectors(vecPath, db);
+        if (!ok) res.status = 404;
+        else persistence::saveVectors(vecPath, db);
         res.set_content("{\"ok\":" + std::string(ok ? "true" : "false") + "}",
                         "application/json");
     });
@@ -224,6 +256,7 @@ int main(int argc, char** argv) {
         cors(res);
         auto q = parseVec(req.get_param_value("v"));
         if ((int)q.size() != DIMS) {
+            res.status = 400;
             res.set_content("{\"error\":\"need " + std::to_string(DIMS) + "D vector\"}",
                             "application/json"); return;
         }
@@ -277,6 +310,7 @@ int main(int argc, char** argv) {
         auto title = extractStr(req.body, "title");
         auto text  = extractStr(req.body, "text");
         if (title.empty() || text.empty()) {
+            res.status = 400;
             res.set_content("{\"error\":\"need title and text\"}", "application/json"); return;
         }
 
@@ -286,6 +320,7 @@ int main(int argc, char** argv) {
         for (int i = 0; i < (int)chunks.size(); i++) {
             auto emb = ollama.embed(chunks[i]);
             if (emb.empty()) {
+                res.status = 503;
                 res.set_content(
                     "{\"error\":\"Ollama unavailable. "
                     "Install from https://ollama.com then run: "
@@ -313,7 +348,8 @@ int main(int argc, char** argv) {
         cors(res);
         int id  = std::stoi(req.matches[1]);
         bool ok = docDB.remove(id);
-        if (ok) persistence::saveDocs(docPath, docDB);
+        if (!ok) res.status = 404;
+        else persistence::saveDocs(docPath, docDB);
         res.set_content("{\"ok\":" + std::string(ok ? "true" : "false") + "}",
                         "application/json");
     });
@@ -345,11 +381,13 @@ int main(int argc, char** argv) {
         auto question = extractStr(req.body, "question");
         int  k        = extractInt(req.body, "k", 3);
         if (question.empty()) {
+            res.status = 400;
             res.set_content("{\"error\":\"need question\"}", "application/json"); return;
         }
 
         auto qEmb = ollama.embed(question);
         if (qEmb.empty()) {
+            res.status = 503;
             res.set_content("{\"error\":\"Ollama unavailable\"}", "application/json"); return;
         }
 
@@ -375,12 +413,14 @@ int main(int argc, char** argv) {
         auto question = extractStr(req.body, "question");
         int  k        = extractInt(req.body, "k", 3);
         if (question.empty()) {
+            res.status = 400;
             res.set_content("{\"error\":\"need question\"}", "application/json"); return;
         }
 
         // Step 1: embed the question
         auto qEmb = ollama.embed(question);
         if (qEmb.empty()) {
+            res.status = 503;
             res.set_content("{\"error\":\"Ollama unavailable\"}", "application/json"); return;
         }
 

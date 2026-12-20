@@ -97,6 +97,55 @@ inline bool parseBody(const std::string& b, std::string& meta,
     return !meta.empty() && !emb.empty();
 }
 
+struct BatchItemInput {
+    std::string metadata;
+    std::string category;
+    std::vector<float> embedding;
+};
+
+/**
+ * Parse a JSON array (or {"items":[...]}) of {metadata,category,embedding} objects.
+ * Returns false if the input contains malformed objects or zero valid items.
+ */
+inline bool parseBatchBody(const std::string& body, std::vector<BatchItemInput>& out) {
+    out.clear();
+    size_t start = body.find('[');
+    if (start == std::string::npos) return false;
+    size_t i = start + 1;
+    while (i < body.size()) {
+        while (i < body.size() && (body[i] == ' ' || body[i] == '\t' || body[i] == '\n' ||
+               body[i] == '\r' || body[i] == ',')) {
+            i++;
+        }
+        if (i >= body.size() || body[i] == ']') break;
+        if (body[i] != '{') return false;
+        size_t objStart = i;
+        int depth = 0;
+        bool inStr = false;
+        while (i < body.size()) {
+            char c = body[i];
+            if (c == '"' && (i == objStart || body[i - 1] != '\\')) {
+                inStr = !inStr;
+            } else if (!inStr) {
+                if (c == '{') depth++;
+                else if (c == '}') {
+                    depth--;
+                    if (depth == 0) { i++; break; }
+                }
+            }
+            i++;
+        }
+        if (depth != 0) return false;
+        BatchItemInput item;
+        if (!parseBody(body.substr(objStart, i - objStart),
+                       item.metadata, item.category, item.embedding)) {
+            return false;
+        }
+        out.push_back(std::move(item));
+    }
+    return !out.empty();
+}
+
 inline void cors(httplib::Response& res) {
     res.set_header("Access-Control-Allow-Origin",  "*");
     res.set_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
