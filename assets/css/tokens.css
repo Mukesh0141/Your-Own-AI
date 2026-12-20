@@ -1,0 +1,132 @@
+/* ═══════════════════════════════════════════════════════════
+   DESIGN TOKENS (Dark & Light Themes)
+   ═══════════════════════════════════════════════════════════ */
+:root, :root[data-theme="dark"] {
+  color-scheme: dark;
+  --shell-bg:     #050507;
+  --bg:           #0a0a0d;
+  --card:         #101014;
+  --card2:        #18181d;
+  --border:       #25252c;
+  --border2:      #34343d;
+  --text:         #f2f2f5;
+  --muted:        #9a9aa6;
+  --dim:          #6b6b77;
+
+  --accent:       #5b7cfa;
+  --accent-hover: #4a6cf0;
+  --accent-ink:   #ffffff;
+  --accent-soft:  rgba(91,124,250,.16);
+
+  --cs:     #3fd8c4;
+  --math:   #a99cff;
+  --food:   #f6bd60;
+  --sports: #a3e66f;
+  --docs:   #7fc8ff;
+
+  --green: #8fd6a0;
+  --red:   #ff8585;
+
+  --main-bg:
+    radial-gradient(760px 380px at 50% -6%, rgba(110,130,220,.14), transparent 70%),
+    radial-gradient(420px 700px at 92% 50%, rgba(90,110,200,.06), transparent 70%),
+    linear-gradient(180deg, #07070a, #030305);
+  --main-border:        #1f1f26;
+  --surface-hover:      rgba(255,255,255,.06);
+  --surface-pill:       rgba(255,255,255,.03);
+  --rail-active-bg:     rgba(255,255,255,.08);
+  --rail-active-border: #62626e;
+  --rail-active-ink:    #ffffff;
+  --btn-contrast-bg:    #ffffff;
+  --btn-contrast-ink:   #0a0a0d;
+  --btn-contrast-hover: #e9ecf5;
+  --greet-g:            #8b8b96;
+  --bubble-bg:          rgba(34,34,40,.84);
+  --bubble-border:      rgba(255,255,255,.08);
+  --bubble-av-bg:       #0c0c10;
+  --composer-bg:        rgba(13,13,16,.84);
+  --composer-head:      rgba(20,20,24,.88);
+  --composer-body:      rgba(6,6,10,.78);
+  --composer-tray:      rgba(16,16,21,.92);
+  --chip-text:          #d8d8e0;
+  --catchip-bg:         rgba(12,12,16,.65);
+  --catchip-text:       #e6e6ee;
+  --send-bg:            #ffffff;
+  --send-ink:           #3d6bf5;
+  --send-hover:         #e9ecf5;
+  --send-stop-ink:      #0a0a0d;
+  --code-inline-bg:     rgba(255,255,255,.07);
+  --fc-ext-bg:          rgba(91,124,250,.16);
+  --fc-ext-ink:         #9db0ff;
+  --shadow-lg:          0 18px 50px rgba(0,0,0,.55);
+  --edit-bg:            #0b0b0e;
+  --logo-stroke:        #33333c;
+  --robot-shadow:       rgba(91,124,250,.38);
+
+  --serif: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --sans:  'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono:  'IBM Plex Mono', ui-monospace, Consolas, monospace;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --shell-bg:     #eef2f8;
+  --bg:           #f7f9fd;
+  --card:         #ffffff;
+  --card2:        #f1f4fa;
+  --border:       #dfe5f0;
+  --border2:      #cbd4e4;
+  --text:         #111827;
+  --muted:        #526075;
+  --dim:          #7c8aa0;
+
+  --accent:       #3b66f5;
+  --accent-hover: #2d56e0;
+  --accent-ink:   #ffffff;
+  --accent-soft:  rgba(59,102,245,.12);
+
+  --cs:     #0d9488;
+  --math:   #6d5ae6;
+  --food:   #c97a08;
+  --sports: #4a9618;
+  --docs:   #1d6fe8;
+
+  --green: #15803d;
+  --red:   #dc2626;
+
+  --main-bg:
+    radial-gradient(760px 380px at 50% -6%, rgba(59,102,245,.10), transparent 70%),
+    radial-gradient(420px 700px at 92% 50%, rgba(99,102,241,.06), transparent 70%),
+    linear-gradient(180deg, #ffffff, #f4f7fc);
+  --main-border:        #dbe2ef;
+  --surface-hover:      rgba(15,23,42,.05);
+  --surface-pill:       rgba(255,255,255,.88);
+  --rail-active-bg:     #ffffff;
+  --rail-active-border: #b6c2da;
+  --rail-active-ink:    #0f172a;
+  --btn-contrast-bg:    #111827;
+  --btn-contrast-ink:   #ffffff;
+  --btn-contrast-hover: #1f2937;
+  --greet-g:            #64748b;
+  --bubble-bg:          rgba(255,255,255,.88);
+  --bubble-border:      rgba(15,23,42,.10);
+  --bubble-av-bg:       #eef2ff;
+  --composer-bg:        rgba(255,255,255,.88);
+  --composer-head:      rgba(243,246,252,.92);
+  --composer-body:      rgba(255,255,255,.82);
+  --composer-tray:      rgba(246,248,253,.95);
+  --chip-text:          #334155;
+  --catchip-bg:         rgba(255,255,255,.78);
+  --catchip-text:       #1e293b;
+  --send-bg:            #111827;
+  --send-ink:           #ffffff;
+  --send-hover:         #1f2937;
+  --send-stop-ink:      #ffffff;
+  --code-inline-bg:     rgba(15,23,42,.06);
+  --fc-ext-bg:          rgba(59,102,245,.12);
+  --fc-ext-ink:         #2952d9;
+  --shadow-lg:          0 16px 40px rgba(15,23,42,.12);
+  --edit-bg:            #f8fafc;
+  --logo-stroke:        #94a3b8;
+  --robot-shadow:       rgba(59,102,245,.26);
+}

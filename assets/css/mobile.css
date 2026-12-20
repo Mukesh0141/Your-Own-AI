@@ -1,0 +1,58 @@
+@media (max-height: 860px) {
+  .greet { font-size: 32px; }
+  .cc-body textarea { min-height: 36px; }
+  .cc-body { padding-top: 10px; }
+  .composer-hint { display: none; }
+}
+@media (max-height: 720px) { .greet { font-size: 26px; } .cc-head { padding-top: 8px; padding-bottom: 8px; } .cc-foot { padding-top: 6px; padding-bottom: 8px; } }
+@media (max-height: 620px) { .robot-stage { min-height: 150px; } }
+@media (max-width: 1100px) { .bubble-tip { display: none; } .docs-wrap { grid-template-columns: 1fr; } }
+@media (max-width: 980px) {
+  .shell { height: auto; min-height: 100vh; }
+  .rail { width: 60px; } .rail-btn { width: 38px; height: 38px; }
+  #page-lab .layout { flex-direction: column; }
+  .topbar .title { display: none; }
+}
+@media (max-width: 720px) {
+  body { height: 100dvh; overflow: hidden; }
+  .shell { flex-direction: column; height: 100dvh; min-height: 0; overflow: hidden; }
+  .rail {
+    width: 100%; height: 52px; flex-direction: row; padding: 0 12px; gap: 8px;
+    border-bottom: 1px solid var(--border); background: var(--shell-bg);
+  }
+  .rail-logo { width: 28px; height: 28px; margin: 0 4px 0 0; }
+  .rail-btn { width: 36px; height: 36px; }
+  .rail-btn svg { width: 17px; height: 17px; }
+  .main { margin: 0; border-radius: 0; border: none; flex: 1; min-height: 0; }
+  .topbar { height: 50px; padding: 0 12px; gap: 8px; }
+  .top-right { gap: 8px; }
+  .model-pill { min-width: 0; max-width: 138px; padding: 6px 10px; font-size: 12.5px; }
+  .badge { padding: 4px 8px; font-size: 11.5px; white-space: nowrap; }
+  .theme-btn { width: 34px; height: 34px; }
+  #topAction { display: none; }
+  .home-scroll { padding: 0 12px; }
+  .greet { font-size: 24px; line-height: 1.22; }
+  .robot-stage { min-height: 150px; max-height: 300px; }
+  #robotCanvas, .robot-fallback { width: min(290px, 78%); }
+  .msg-a { gap: 9px; }
+  .md { font-size: 14px; line-height: 1.65; }
+  .composer-wrap { width: calc(100% - 20px); margin: 0 auto 8px; }
+  .cc-head { padding: 8px 12px; font-size: 13px; gap: 8px; }
+  .pill-blue { padding: 6px 11px; font-size: 12px; }
+  .cc-body { padding: 10px 12px 4px; gap: 8px; }
+  .cc-body textarea { font-size: 16px; min-height: 50px; line-height: 1.45; }
+  .cc-foot { padding: 6px 10px 8px; }
+  .plus-btn { width: 36px; height: 36px; }
+  .send { width: 38px; height: 38px; }
+  .composer-hint { display: none; }
+  .hist-panel { left: 10px; right: 10px; top: 58px; width: auto; }
+  #page-lab { overflow-y: auto; }
+  #page-lab .layout { flex: none; }
+  .center-panel { min-height: 460px; }
+  .stage-bar { padding: 8px 12px; gap: 8px; }
+  .stage-bar .seg { flex-wrap: wrap; }
+  .stage-bar .seg button { padding: 6px 10px; font-size: 12px; }
+  .stage-caption { padding: 12px 14px; }
+  .cap-title { font-size: 20px; }
+  .docs-wrap { padding: 12px 14px 28px; gap: 24px; }
+}
