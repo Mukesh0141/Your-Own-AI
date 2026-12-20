@@ -320,6 +320,7 @@ int main() {
             if (i) ss << ',';
             ss << "{\"id\":"       << hits[i].second.id
                << ",\"title\":"    << jS(hits[i].second.title)
+               << ",\"text\":"     << jS(hits[i].second.text)
                << ",\"distance\":" << std::fixed << std::setprecision(4) << hits[i].first << '}';
         }
         ss << "]}";
