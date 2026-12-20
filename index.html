@@ -1801,32 +1801,36 @@ async function checkOllamaStatus() {
   } catch(_) {}
 }
 
-// ── FILE IMPORT: read PDF / DOCX / TXT in the browser and fill the form ──
+// ── FILE IMPORT: shared PDF / DOCX / TXT reader ──
+async function extractFileText(f, onStatus) {
+  let text = '';
+  const name = f.name.toLowerCase();
+  if (name.endsWith('.pdf')) {
+    if (typeof pdfjsLib === 'undefined') throw new Error('PDF library not loaded (check internet)');
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+    for (let p = 1; p <= pdf.numPages; p++) {
+      if (onStatus) onStatus('Reading page ' + p + ' of ' + pdf.numPages + '…');
+      const page = await pdf.getPage(p);
+      const content = await page.getTextContent();
+      text += content.items.map(i => i.str).join(' ') + '\n';
+    }
+  } else if (name.endsWith('.docx')) {
+    if (typeof mammoth === 'undefined') throw new Error('DOCX library not loaded (check internet)');
+    text = (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
+  } else {
+    text = await f.text();
+  }
+  return text.replace(/\s+/g, ' ').trim();
+}
+
 async function loadFile(inp) {
   const f = inp.files[0]; if (!f) return;
   const status = document.getElementById('insertStatus');
   status.textContent = 'Reading ' + f.name + '…';
   try {
-    let text = '';
-    const name = f.name.toLowerCase();
-    if (name.endsWith('.pdf')) {
-      if (typeof pdfjsLib === 'undefined') throw new Error('PDF library not loaded (check internet)');
-      pdfjsLib.GlobalWorkerOptions.workerSrc =
-        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
-      for (let p = 1; p <= pdf.numPages; p++) {
-        status.textContent = 'Reading page ' + p + ' of ' + pdf.numPages + '…';
-        const page = await pdf.getPage(p);
-        const content = await page.getTextContent();
-        text += content.items.map(i => i.str).join(' ') + '\n';
-      }
-    } else if (name.endsWith('.docx')) {
-      if (typeof mammoth === 'undefined') throw new Error('DOCX library not loaded (check internet)');
-      text = (await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() })).value;
-    } else {
-      text = await f.text();
-    }
-    text = text.replace(/\s+/g, ' ').trim();
+    const text = await extractFileText(f, msg => { status.textContent = msg; });
     if (!text) {
       status.innerHTML = '<span style="color:var(--red)">No text found. Is this a scanned PDF?</span>';
       return;
@@ -1836,6 +1840,42 @@ async function loadFile(inp) {
     status.textContent = 'Loaded ' + text.split(' ').length + ' words. Click “Embed and add”.';
   } catch (e) {
     status.innerHTML = '<span style="color:var(--red)">Could not read this file: ' + (e.message || e) + '</span>';
+  }
+}
+
+async function quickAddDocFile(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const say = (msg, err) => {
+    const h = document.querySelector('.composer-hint');
+    if (h) {
+      h.textContent = msg;
+      h.style.display = 'block';
+      h.style.color = err ? 'var(--red)' : 'var(--docs)';
+      clearTimeout(h._t);
+      h._t = setTimeout(() => { h.textContent = 'Enter to send. Shift+Enter for a new line. Runs locally with Ollama.'; h.style.color = ''; h.style.display = ''; }, 4500);
+    }
+  };
+  say('Reading ' + f.name + '…');
+  try {
+    const text = await extractFileText(f, msg => say(msg));
+    if (!text) { say('No text found in ' + f.name + '.', true); return; }
+    const title = f.name.replace(/\.[^.]+$/, '');
+    say('Embedding ' + title + '…');
+    const r = await fetch(API + '/doc/insert', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, text })
+    });
+    const d = await r.json();
+    if (d.error) { say(d.error, true); return; }
+    fetch(API + '/insert', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ metadata: title, category: 'doc', embedding: textToEmbedding(title + ' ' + text) })
+    }).then(() => { loadItems().then(loadHNSW); });
+    $('useDocs').checked = true; docsTouched = true; syncDocsIndicator();
+    loadDocList(); checkOllamaStatus();
+    say('Added “' + title + '” (' + d.chunks + ' chunks) — ready to ask!');
+  } catch (e) {
+    say('Could not add file: ' + (e.message || e), true);
   }
 }
 
