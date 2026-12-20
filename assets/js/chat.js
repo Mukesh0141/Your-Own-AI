@@ -231,10 +231,72 @@ function deleteChat(id, ev) {
   if (id === currentChatId) { chatMsgs = []; currentChatId = null; $('chatMsgs').innerHTML = ''; $('welcome').style.display = ''; syncHome(); }
   renderHistory();
 }
+function downloadBlob(name, mime, text) {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function exportChatsJson() {
+  saveCurrentChat();
+  if (!chats.length) { if (typeof showToast === 'function') showToast('No chats to export.', 'err'); return; }
+  downloadBlob('mukesh-ai-chats.json', 'application/json', JSON.stringify(chats, null, 2));
+  if (typeof showToast === 'function') showToast(`Exported ${chats.length} chat(s) as JSON.`, 'ok');
+}
+function exportChatsMarkdown() {
+  saveCurrentChat();
+  if (!chats.length) { if (typeof showToast === 'function') showToast('No chats to export.', 'err'); return; }
+  const mdOut = chats.map(c => {
+    const dt = new Date(c.ts || Date.now()).toISOString().slice(0, 10);
+    const body = (c.msgs || []).map(m => `### ${m.role === 'user' ? 'User' : 'Assistant'}\n\n${m.content}`).join('\n\n');
+    return `# ${c.title || 'Chat'} (${dt})\n\n${body}`;
+  }).join('\n\n---\n\n');
+  downloadBlob('mukesh-ai-chats.md', 'text/markdown;charset=utf-8', mdOut);
+  if (typeof showToast === 'function') showToast(`Exported ${chats.length} chat(s) as Markdown.`, 'ok');
+}
+function importChatsFile(inp) {
+  const f = inp.files[0]; inp.value = ''; if (!f) return;
+  f.text().then(raw => {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error('Expected a JSON array of chats');
+    const valid = parsed.filter(c =>
+      c && typeof c === 'object' && Array.isArray(c.msgs) &&
+      c.msgs.every(m => m && typeof m.role === 'string' && typeof m.content === 'string')
+    );
+    if (!valid.length) throw new Error('No valid chat entries found');
+    const byId = new Map(chats.map(c => [String(c.id), c]));
+    let added = 0;
+    for (const c of valid) {
+      const id = String(c.id || ('imp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)));
+      if (!byId.has(id)) added++;
+      byId.set(id, { id, title: String(c.title || 'Imported chat').slice(0, 60), ts: Number(c.ts) || Date.now(), msgs: c.msgs });
+    }
+    chats = [...byId.values()].sort((a, b) => b.ts - a.ts).slice(0, 50);
+    persistChats();
+    renderHistory();
+    if (typeof showToast === 'function') showToast(`Imported ${valid.length} chat(s) (${added} new).`, 'ok');
+  }).catch(err => {
+    if (typeof showToast === 'function') showToast('Import failed: ' + (err.message || err), 'err');
+  });
+}
+
 function renderHistory() {
   const p = $('histPanel');
-  if (!chats.length) { p.innerHTML = '<div class="hist-empty">No saved chats yet.</div>'; return; }
   p.innerHTML = '';
+  const bar = document.createElement('div');
+  bar.className = 'hist-tools';
+  bar.innerHTML =
+    '<button type="button" onclick="exportChatsJson()">Export JSON</button>' +
+    '<button type="button" onclick="exportChatsMarkdown()">Export MD</button>' +
+    '<button type="button" onclick="document.getElementById(\'histImportFile\').click()">Import JSON</button>' +
+    '<input type="file" id="histImportFile" accept=".json,application/json" hidden onchange="importChatsFile(this)">';
+  p.appendChild(bar);
+  if (!chats.length) {
+    const em = document.createElement('div'); em.className = 'hist-empty'; em.textContent = 'No saved chats yet.';
+    p.appendChild(em); return;
+  }
   chats.forEach(c => {
     const d = document.createElement('div'); d.className = 'hist-item' + (c.id === currentChatId ? ' active' : '');
     d.onclick = () => openChat(c.id);

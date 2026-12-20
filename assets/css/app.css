@@ -210,6 +210,9 @@ details.fold > .fold-body { padding-top: 12px; display: flex; flex-direction: co
 .chat-new:hover { background: var(--card2); border-color: var(--accent); }
 .hist-panel { display: none; position: absolute; top: calc(100% + 6px); right: 16px; width: min(340px, 90%); max-height: 360px; overflow-y: auto; background: var(--card2); border: 1px solid var(--border2); border-radius: 10px; padding: 6px; z-index: 50; box-shadow: var(--shadow-lg); }
 .hist-panel.open { display: block; }
+.hist-tools { display: flex; gap: 6px; padding: 4px 4px 8px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+.hist-tools button { flex: 1; padding: 5px 7px; font-size: 11.5px; font-weight: 500; border: 1px solid var(--border2); border-radius: 6px; color: var(--muted); white-space: nowrap; transition: color .15s, border-color .15s; }
+.hist-tools button:hover { color: var(--text); border-color: var(--accent); }
 .hist-empty { padding: 14px; font-size: 12.5px; color: var(--muted); text-align: center; }
 .hist-item { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 7px; cursor: pointer; font-size: 13px; }
 .hist-item:hover { background: var(--surface-hover); }
