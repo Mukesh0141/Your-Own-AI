@@ -14,18 +14,16 @@ Mukesh AI provides a practical demonstration of how vector databases and retriev
 
 | Feature | Description |
 |---|---|
-| HNSW Search | Approximate nearest-neighbor search using a multilayer graph |
+| HNSW Search | Approximate k-NN graph with diversity heuristic (`selectNbrsHeuristic`) |
 | KD-Tree Search | Vector search using dimensional space partitioning |
 | Brute Force Search | Exact nearest-neighbor search |
+| Hybrid RAG Search | Fuses HNSW cosine similarity + BM25 lexical scoring via Reciprocal Rank Fusion |
 | Distance Metrics | Cosine, Euclidean, and Manhattan distance |
-| Demo Dataset | 20 sample vectors across 4 categories |
-| Vector Dimensions | 16 dimensions for demo vectors |
-| Document Embeddings | Generates real embeddings using Ollama |
-| Embedding Model | `nomic-embed-text` |
-| AI Generation | Uses the local `llama3.2` model |
-| RAG Pipeline | Retrieves relevant document chunks before generating answers |
-| Web Interface | HTML, CSS, and JavaScript dashboard |
-| REST API | C++ backend for vector and document operations |
+| Document Embeddings | Generates real embeddings using Ollama (`nomic-embed-text`) |
+| AI Generation | Uses local Ollama models (`llama3.2` default) with streaming replies |
+| Voice & UX | Mic voice input, Read-aloud TTS, Meaning Map click-to-query, Chunk Inspector, Toast alerts, Keyboard shortcuts (`?`), Chat JSON/MD export |
+| Offline PWA Shell | Cache-first Service Worker (`sw.js`) for UI assets & responsive mobile layout |
+| REST API & CLI | Configurable C++17 server (`--port`, `--data-dir`, `--ollama-host`, `--help`) + `POST /insert-batch` |
 
 ---
 
@@ -48,34 +46,34 @@ Mukesh AI provides a practical demonstration of how vector databases and retriev
 
 ## How Mukesh AI Works
 
-The application uses a retrieval-based workflow to answer questions about stored documents.
+### System Architecture
 
-```text
-             User Document
-                   |
-                   v
-          Document Processing
-                   |
-                   v
-       Ollama: nomic-embed-text
-                   |
-                   v
-          Vector Embeddings
-                   |
-                   v
-             HNSW Index
-                   |
-                   v
-           Semantic Search
-                   |
-                   v
-         Retrieve Relevant Chunks
-                   |
-                   v
-          Ollama: llama3.2
-                   |
-                   v
-             AI Answer
+```mermaid
+flowchart LR
+    UI["Web UI (Chat / Vector Lab / Documents)"] -->|"REST + SSE Proxy"| Svr["C++17 HTTP Server (include/app_server.hpp)"]
+    Svr --> VDB["VectorDB (16D): BruteForce + KD-Tree + HNSW"]
+    Svr --> DDB["DocumentDB: HNSW Cosine + BM25 RRF Hybrid"]
+    Svr -->|"Save / Load TSV"| Disk["data/vectors.tsv & data/docs.tsv"]
+    Svr --> Ollama["Ollama (nomic-embed-text + llama3.2)"]
+```
+
+### Hybrid RAG Pipeline
+
+```mermaid
+sequenceDiagram
+    participant U as User Browser
+    participant S as C++ Backend
+    participant D as DocumentDB (HNSW + BM25)
+    participant O as Ollama Local LLM
+    U->>S: POST /doc/search (question, k)
+    S->>O: Embed question (nomic-embed-text)
+    O-->>S: Query embedding vector
+    S->>D: hybridSearch() via Cosine HNSW + BM25 RRF
+    D-->>S: Top-k document chunks
+    S-->>U: Ranked contexts + highlights
+    U->>S: POST /ollama/api/chat (streaming)
+    S->>O: Stream prompt + chunks to llama3.2
+    O-->>U: Live Markdown reply (+ TTS Read-aloud)
 ```
 
 ### Main Components
@@ -257,26 +255,30 @@ The C++ backend exposes HTTP endpoints through port `8080`.
 
 ### Document and RAG Endpoints
 
+See [docs/API.md](docs/API.md) for full request/response schemas and HTTP `400`/`404`/`503` error codes.
+
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/status` | Checks server and Ollama status |
-| POST | `/doc/insert` | Inserts and embeds document text |
-| POST | `/doc/search` | Searches stored document chunks |
+| POST | `/doc/insert` | Chunks, embeds, and indexes document text |
+| POST | `/doc/search` | Hybrid HNSW + BM25 RRF document search |
 | POST | `/doc/ask` | Retrieves context and generates an AI answer |
-| GET | `/doc/list` | Lists stored documents |
-| DELETE | `/doc/delete/:id` | Deletes a document entry |
+| GET | `/doc/list` | Lists stored document chunks |
+| GET | `/doc/chunks/:id` | Returns full text and metadata for a chunk |
+| DELETE | `/doc/delete/:id` | Deletes a document entry (`404` if missing) |
 
 ### Vector Database Endpoints
 
-| Endpoint | Description |
-|---|---|
-| `/search` | Searches demo vectors |
-| `/insert` | Inserts a demo vector |
-| `/delete/:id` | Deletes a vector |
-| `/items` | Lists stored vectors |
-| `/benchmark` | Compares search algorithms |
-| `/hnsw-info` | Provides HNSW index information |
-| `/stats` | Displays database statistics |
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/search` | Searches demo vectors (`400` on invalid dims) |
+| POST | `/insert` | Inserts a demo vector (`400` on invalid body) |
+| POST | `/insert-batch` | Bulk-inserts an array of demo vectors |
+| DELETE | `/delete/:id` | Deletes a vector (`404` if missing) |
+| GET | `/items` | Lists stored vectors |
+| GET | `/benchmark` | Compares Brute Force, KD-Tree, and HNSW timing |
+| GET | `/hnsw-info` | Exports HNSW layer/edge topology |
+| GET | `/stats` | Displays database statistics |
 
 ### Example: Check Server Status
 
@@ -310,38 +312,56 @@ Your-Own-AI/
 ├── Dockerfile                  # Multi-stage container build
 │
 ├── include/                    # Modular C++17 backend headers
+│   ├── app_server.hpp          # HTTP route registration & static file handlers
+│   ├── bm25.hpp                # BM25 lexical index for hybrid RAG search
 │   ├── distance.hpp            # VectorItem & Cosine/Euclidean/Manhattan metrics
 │   ├── bruteforce.hpp          # Exact brute-force k-NN index
 │   ├── kdtree.hpp              # Spatial KD-Tree index
-│   ├── hnsw.hpp                # Hierarchical Navigable Small World graph
+│   ├── hnsw.hpp                # HNSW graph with diversity heuristic
 │   ├── vector_db.hpp           # Thread-safe demo vector DB & benchmark
-│   ├── doc_db.hpp              # Document chunk index for RAG
+│   ├── doc_db.hpp              # Document chunk index (HNSW + BM25 RRF)
 │   ├── chunker.hpp             # Overlapping word-window chunker
-│   ├── json_utils.hpp          # JSON helpers & CORS headers
-│   ├── ollama_client.hpp       # Ollama REST client (env-configurable)
+│   ├── json_utils.hpp          # JSON & batch body helpers, CORS headers
+│   ├── ollama_client.hpp       # Ollama REST client (CLI & env-configurable)
 │   └── persistence.hpp         # Disk snapshot save/load (data/*.tsv)
 │
 ├── assets/                     # Modular frontend styles, scripts, and PWA
 │   ├── css/                    # tokens.css, app.css, mobile.css
 │   ├── js/                     # theme, stage, docs, chat, docgen, robot, particles, app
 │   ├── icon.svg                # App icon
-│   └── manifest.webmanifest    # PWA manifest
+│   ├── manifest.webmanifest    # PWA manifest
+│   └── sw.js                   # Cache-first Service Worker for app shell
 │
 ├── tests/
-│   └── test_vector_db.cpp      # C++17 unit tests (metrics, indexes, persistence)
+│   ├── test_vector_db.cpp      # C++17 unit tests (metrics, HNSW, BM25, JSON, persistence)
+│   ├── test_http_api.cpp       # In-process HTTP API integration tests
+│   └── benchmark_cli.cpp       # Scale benchmark CLI (1K & 10K vectors)
 │
-├── .github/workflows/ci.yml    # GitHub Actions build & test CI
+├── docs/API.md                 # Full REST API specification
+├── CONTRIBUTING.md             # Contributor setup and style guide
+├── LICENSE                     # MIT License
+├── .clang-format               # C++ formatting rules
+├── .github/workflows/ci.yml    # GitHub Actions build, unit/API tests, benchmarks
 └── README.md                   # Project documentation
 ```
 
-## Build, Unit Tests & Docker
+## Build, Tests, Benchmarks & CLI
 
-Build and run the server and C++ unit tests using `make`:
+Build, test, benchmark, and run using `make`:
 
 ```bash
 make all       # compiles ./db
-make test      # compiles and runs ./test_runner
+make test      # compiles and runs C++ unit tests (./test_runner)
+make test-api  # compiles and runs HTTP API integration tests (./api_test_runner)
+make bench     # compiles and runs scale benchmarks (./bench_runner)
 make run       # starts ./db on port 8080
+```
+
+CLI flags supported by `./db`:
+
+```bash
+./db --port 9000 --data-dir ./my_data --ollama-host 127.0.0.1:11434
+./db --help
 ```
 
 Or run in Docker:
@@ -350,6 +370,13 @@ Or run in Docker:
 docker build -t mukesh-ai .
 docker run -p 8080:8080 -e OLLAMA_HOST=host.docker.internal:11434 mukesh-ai
 ```
+
+## Benchmarks
+
+Measured via `make bench` (`tests/benchmark_cli.cpp`) across 50 random 16D cosine queries (`k=5`):
+
+- **1,000 vectors** (build time `317 ms`): Brute Force `68.9 us` (`100.0%` recall), KD-Tree `4.5 us` (`34.8%` recall), HNSW `91.7 us` (`100.0%` recall)
+- **10,000 vectors** (build time `7418 ms`): Brute Force `938.0 us` (`100.0%` recall), KD-Tree `16.6 us` (`20.0%` recall), HNSW `283.4 us` (`100.0%` recall) — **3.31x faster** than Brute Force at full recall.
 
 ---
 
@@ -437,9 +464,9 @@ This project demonstrates practical concepts related to:
 
 Potential enhancements include:
 
-- HNSW diversity heuristic (`SELECT-NEIGHBORS-HEURISTIC`).
-- Hybrid keyword (BM25) + vector retrieval & reranking.
+- Cross-encoder neural reranking pass over fused RRF candidates.
 - User authentication & multi-user workspaces.
+- Disk snapshot compression and incremental append-only WAL persistence.
 - Additional embedding and language model providers.
 
 ---
