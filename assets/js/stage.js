@@ -840,4 +840,14 @@ async function deleteItem(id) {
 }
 
 
+function copyQueryVec(btn) {
+  if (!lastQueryEmb || !lastQueryEmb.length) return;
+  copyText(JSON.stringify(lastQueryEmb.map(n => +n.toFixed(4))), btn);
+}
+
+function exportVectorJson() {
+  window.location.href = `${API}/export`;
+  if (typeof showToast === 'function') showToast('Downloading vector snapshot JSON.', 'ok');
+}
+
 $('algoDesc').textContent = ALGO_INFO.hnsw;

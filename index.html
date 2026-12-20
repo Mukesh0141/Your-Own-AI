@@ -177,6 +177,7 @@
       <div class="sec">Speed test</div>
       <button class="btn-s" onclick="runBenchmark()">Compare all three methods</button>
       <p class="help">Runs your query through each method and times it.</p>
+      <button class="btn-s" style="margin-top:10px" onclick="exportVectorJson()">Export vectors JSON</button>
     </section>
   </aside>
 
@@ -225,7 +226,7 @@
         </div>
       </div>
       <div id="vecSec" style="display:none">
-        <div class="sec">Your query as numbers <span class="hint">16 dimensions</span></div>
+        <div class="sec">Your query as numbers <span class="hint">16D <button type="button" class="copybtn" style="margin-left:6px" onclick="copyQueryVec(this)">Copy JSON</button></span></div>
         <canvas id="vecCvs" height="76"></canvas>
         <p class="help">Each bar is one dimension. Colours match the topic groups: algorithms, maths, food, sports.</p>
       </div>
