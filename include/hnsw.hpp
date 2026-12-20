@@ -69,7 +69,6 @@ class HNSW {
 
     // Algorithm 4 (Malkov & Yashunin): prefer diverse neighbors that span distinct clusters
     std::vector<int> selectNbrsHeuristic(
-        const std::vector<float>& qEmb,
         const std::vector<std::pair<float, int>>& cands,
         int maxM, DistFn dist) const
     {
@@ -119,7 +118,7 @@ public:
         for (int lc = std::min(topLayer, lvl); lc >= 0; lc--) {
             auto W   = searchLayer(item.emb, ep, ef_build, lc, dist);
             int maxM = (lc == 0) ? M0 : M;
-            auto sel = selectNbrsHeuristic(item.emb, W, maxM, dist);
+            auto sel = selectNbrsHeuristic(W, maxM, dist);
             G[id].nbrs[lc] = sel;
 
             for (int nid : sel) {
@@ -132,7 +131,7 @@ public:
                     for (int c : conn) if (G.count(c))
                         ds.push_back({dist(G[nid].item.emb, G[c].item.emb), c});
                     std::sort(ds.begin(), ds.end());
-                    conn = selectNbrsHeuristic(G[nid].item.emb, ds, maxM, dist);
+                    conn = selectNbrsHeuristic(ds, maxM, dist);
                 }
             }
             if (!W.empty()) ep = W[0].second;
