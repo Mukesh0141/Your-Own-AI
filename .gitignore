@@ -16,5 +16,9 @@ bin/
 # OS files
 .DS_Store
 Thumbs.db
+test_runner
+data/
 
 db
+test_runner
+data/

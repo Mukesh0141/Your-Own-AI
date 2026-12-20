@@ -8,6 +8,7 @@
 #include "include/chunker.hpp"
 #include "include/ollama_client.hpp"
 #include "include/doc_db.hpp"
+#include "include/persistence.hpp"
 #include <iostream>
 #include <vector>
 #include <string>
@@ -87,7 +88,14 @@ int main() {
     DocumentDB docDB;
     OllamaClient ollama;
 
-    loadDemo(db);
+    const std::string vecPath = "data/vectors.tsv";
+    const std::string docPath = "data/docs.tsv";
+
+    if (persistence::loadVectors(vecPath, db, getDistFn("cosine")) == 0) {
+        loadDemo(db);
+        persistence::saveVectors(vecPath, db);
+    }
+    persistence::loadDocs(docPath, docDB);
 
     // Check Ollama at startup (non-fatal)
     bool ollamaUp = ollama.isAvailable();
@@ -144,6 +152,7 @@ int main() {
             res.set_content("{\"error\":\"invalid body\"}", "application/json"); return;
         }
         int id = db.insert(meta, cat, emb, getDistFn("cosine"));
+        persistence::saveVectors(vecPath, db);
         res.set_content("{\"id\":" + std::to_string(id) + "}", "application/json");
     });
 
@@ -151,6 +160,7 @@ int main() {
         cors(res);
         int id  = std::stoi(req.matches[1]);
         bool ok = db.remove(id);
+        if (ok) persistence::saveVectors(vecPath, db);
         res.set_content("{\"ok\":" + std::string(ok ? "true" : "false") + "}",
                         "application/json");
     });
@@ -247,6 +257,7 @@ int main() {
                 : title;
             ids.push_back(docDB.insert(chunkTitle, chunks[i], emb));
         }
+        persistence::saveDocs(docPath, docDB);
 
         std::ostringstream ss;
         ss << "{\"ids\":[";
@@ -261,6 +272,7 @@ int main() {
         cors(res);
         int id  = std::stoi(req.matches[1]);
         bool ok = docDB.remove(id);
+        if (ok) persistence::saveDocs(docPath, docDB);
         res.set_content("{\"ok\":" + std::string(ok ? "true" : "false") + "}",
                         "application/json");
     });
