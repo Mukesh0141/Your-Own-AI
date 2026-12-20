@@ -239,7 +239,12 @@ details.fold > .fold-body { padding-top: 12px; display: flex; flex-direction: co
 .sug:hover { color: var(--accent); padding-left: 8px; }
 .msg { margin-bottom: 24px; }
 .msg-u { display: flex; justify-content: flex-end; }
-.msg-u .bubble { background: var(--card2); border: 1px solid var(--border2); border-radius: 12px 12px 3px 12px; padding: 10px 14px; max-width: 88%; font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+.msg-u .u-wrap { display: flex; flex-direction: column; align-items: flex-end; max-width: 88%; gap: 4px; }
+.msg-u .bubble { background: var(--card2); border: 1px solid var(--border2); border-radius: 12px 12px 3px 12px; padding: 10px 14px; max-width: 100%; font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+.msg-u .u-edit { font-size: 11.5px; color: var(--dim); padding: 1px 6px; border-radius: 5px; opacity: 0; transition: opacity .15s, color .15s; }
+.msg-u:hover .u-edit, .msg-u .u-edit:focus-visible { opacity: 1; }
+.msg-u .u-edit:hover { color: var(--accent); }
+.ans-meta { margin-left: auto; font-size: 11.5px; color: var(--dim); font-family: var(--mono); }
 .msg-a { display: flex; gap: 12px; align-items: flex-start; }
 .avatar { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border2); display: grid; place-items: center; flex-shrink: 0; margin-top: 2px; }
 .avatar svg { width: 15px; height: 15px; }

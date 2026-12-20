@@ -189,17 +189,45 @@ function saveCurrentChat() {
   chats.sort((a, b) => b.ts - a.ts);
   persistChats();
 }
+function editUserMsg(idx) {
+  if (chatBusy) return;
+  const m = chatMsgs[idx];
+  if (!m || m.role !== 'user') return;
+  stopSpeech();
+  chatMsgs = chatMsgs.slice(0, idx);
+  saveCurrentChat();
+  renderMsgs();
+  const inp = $('chatInput');
+  inp.value = String(m.content || '').replace(/\s*\[screenshot attached\]$/, '');
+  growInput();
+  inp.focus();
+}
+
+function appendUserBubble(text, imgDataUrl, idx) {
+  const u = document.createElement('div'); u.className = 'msg msg-u';
+  const col = document.createElement('div'); col.className = 'u-wrap';
+  const b = document.createElement('div'); b.className = 'bubble';
+  if (imgDataUrl) { const im = document.createElement('img'); im.className = 'bub-img'; im.src = imgDataUrl; im.alt = 'Screenshot'; b.appendChild(im); }
+  if (text) b.appendChild(document.createTextNode(text));
+  col.appendChild(b);
+  const ed = document.createElement('button');
+  ed.type = 'button'; ed.className = 'u-edit'; ed.textContent = 'Edit';
+  ed.title = 'Edit and resend from here';
+  ed.onclick = () => editUserMsg(idx);
+  col.appendChild(ed);
+  u.appendChild(col);
+  $('chatMsgs').appendChild(u);
+}
+
 function renderMsgs() {
   const box = $('chatMsgs'); box.innerHTML = '';
   chatMsgs.forEach((m, i) => {
     if (m.role === 'user') {
-      const u = document.createElement('div'); u.className = 'msg msg-u';
-      const b = document.createElement('div'); b.className = 'bubble'; b.textContent = m.content;
-      u.appendChild(b); box.appendChild(u);
+      appendUserBubble(m.content, null, i);
     } else {
       const shell = addAssistantShell();
       shell.md.classList.remove('streaming'); shell.md.innerHTML = md(m.content);
-      if (i === chatMsgs.length - 1) addActions(shell, m.content);
+      if (i === chatMsgs.length - 1) addActions(shell, m.content, m.ms);
       else { const c = document.createElement('button'); c.textContent = 'Copy'; c.onclick = () => copyText(m.content, c); shell.acts.appendChild(c); }
     }
   });
@@ -357,11 +385,8 @@ function sendChat(textOverride) {
   if (!text && !img) return;
   inp.value = ''; growInput();
   $('welcome').style.display = 'none'; syncHome();
-  const u = document.createElement('div'); u.className = 'msg msg-u';
-  const b = document.createElement('div'); b.className = 'bubble';
-  if (img) { const im = document.createElement('img'); im.className = 'bub-img'; im.src = img.dataUrl; im.alt = 'Screenshot'; b.appendChild(im); }
-  if (text) b.appendChild(document.createTextNode(text));
-  u.appendChild(b); $('chatMsgs').appendChild(u);
+  const idx = chatMsgs.length;
+  appendUserBubble(text, img ? img.dataUrl : null, idx);
   chatMsgs.push({ role: 'user', content: (text || 'Convert this screenshot') + (img ? ' [screenshot attached]' : '') });
   saveCurrentChat();
   if (img) { clearAttachment(); docRequest(text, img); } else runChat();
@@ -408,7 +433,7 @@ function toggleSpeak(text, btn) {
   window.speechSynthesis.speak(u);
 }
 
-function addActions(shell, answer) {
+function addActions(shell, answer, elapsedMs) {
   shell.acts.innerHTML = '';
   if (answer) { const c = document.createElement('button'); c.textContent = 'Copy'; c.onclick = () => copyText(answer, c); shell.acts.appendChild(c); }
   if (answer && 'speechSynthesis' in window) { const sp = document.createElement('button'); sp.textContent = 'Listen'; sp.onclick = () => toggleSpeak(answer, sp); shell.acts.appendChild(sp); }
@@ -416,6 +441,14 @@ function addActions(shell, answer) {
   r.onclick = () => regenerate(shell.el); shell.acts.appendChild(r);
   const pl = document.createElement('button'); pl.textContent = 'See how this was made'; pl.onclick = openPipeline; shell.acts.appendChild(pl);
   if (answer) { const sv = document.createElement('button'); sv.textContent = 'Save as…'; sv.onclick = () => answerSaveRow(shell, answer); shell.acts.appendChild(sv); }
+  if (answer) {
+    const words = answer.trim() ? answer.trim().split(/\s+/).length : 0;
+    const sec = elapsedMs != null ? ` · ${(elapsedMs / 1000).toFixed(1)}s` : '';
+    const meta = document.createElement('span');
+    meta.className = 'ans-meta';
+    meta.textContent = `${words} word${words === 1 ? '' : 's'}${sec}`;
+    shell.acts.appendChild(meta);
+  }
 }
 function regenerate(el) {
   if (chatBusy) return;
@@ -430,6 +463,7 @@ async function runChat() {
   flowStart(question, $('useDocs').checked);
   setBusy(true);
   chatAbort = new AbortController();
+  const tStart = performance.now();
   let answer = '', errored = false, ctxs = [];
   try {
     if ($('useDocs').checked) {
@@ -475,13 +509,14 @@ async function runChat() {
     }
   }
   shell.md.classList.remove('streaming');
+  const elapsedMs = performance.now() - tStart;
   if (answer) {
-    chatMsgs.push({ role: 'assistant', content: answer });
+    chatMsgs.push({ role: 'assistant', content: answer, ms: Math.round(elapsedMs) });
     if (!errored) shell.md.innerHTML = md(answer);
   } else if (!errored) {
     shell.md.innerHTML = '<p style="color:var(--muted)">Stopped.</p>';
   }
-  addActions(shell, answer);
+  addActions(shell, answer, elapsedMs);
   flowFinish(answer, errored, ctxs.length);
   saveCurrentChat();
   setBusy(false); chatAbort = null;
