@@ -1,0 +1,310 @@
+// ════════════════════════════════════════════════════════════
+//  CHAT  — talk to the AI like a normal chat (streams from Ollama)
+// ════════════════════════════════════════════════════════════
+const OLLAMA = location.protocol === 'file:' ? 'http://localhost:11434' : '/ollama';
+const SYSTEM_PROMPT = 'You are Mukesh_AI, a friendly and knowledgeable assistant running locally. Answer clearly and helpfully, and format answers with Markdown (short paragraphs, lists, code blocks). If document context is provided and it is relevant, use it and mention the document title; if it is not relevant, answer from your general knowledge.';
+let chatMsgs = [], chatBusy = false, chatAbort = null, docsTouched = false;
+// ── tiny Markdown renderer (headings, lists, bold, italics, inline + fenced code) ──
+function inlineMd(t) {
+  return t.replace(/`([^`\n]+)`/g, '<code>$1</code>')
+          .replace(/\*\*([^\s*](?:[^*\n]*[^\s*])?)\*\*/g, '<strong>$1</strong>')
+          .replace(/(^|[^*\w])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?!\w)/g, '$1<em>$2</em>');
+}
+function md(src) {
+  const blocks = [];
+  const t = String(src).replace(/```([\w+-]*)[^\S\n]*\n?([\s\S]*?)(?:```|$)/g, (m, lang, code) => {
+    blocks.push({ lang: lang || 'code', code: code.replace(/\n$/, '') });
+    return '\n@@BLOCK' + (blocks.length - 1) + '@@\n';
+  });
+  const lines = escHtml(t).split('\n');
+  let out = '', list = null, m;
+  const close = () => { if (list) { out += '</' + list + '>'; list = null; } };
+  for (const ln of lines) {
+    if ((m = ln.match(/^@@BLOCK(\d+)@@$/))) {
+      close(); const b = blocks[+m[1]];
+      out += '<div class="codeblk"><div class="codehead"><span>' + escHtml(b.lang) +
+             '</span><button class="copybtn" onclick="copyCode(this)">Copy</button></div><pre><code>' +
+             escHtml(b.code) + '</code></pre></div>';
+    } else if ((m = ln.match(/^\s{0,3}(#{1,4})\s+(.*)$/))) {
+      close(); const n = m[1].length + 2; out += '<h' + n + '>' + inlineMd(m[2]) + '</h' + n + '>';
+    } else if ((m = ln.match(/^\s*[-*•]\s+(.*)$/))) {
+      if (list !== 'ul') { close(); out += '<ul>'; list = 'ul'; }
+      out += '<li>' + inlineMd(m[1]) + '</li>';
+    } else if ((m = ln.match(/^\s*\d+[.)]\s+(.*)$/))) {
+      if (list !== 'ol') { close(); out += '<ol>'; list = 'ol'; }
+      out += '<li>' + inlineMd(m[1]) + '</li>';
+    } else if (ln.trim() === '') {
+      /* blank line: keep lists together */
+    } else {
+      close(); out += '<p>' + inlineMd(ln) + '</p>';
+    }
+  }
+  close();
+  return out;
+}
+
+function copyText(txt, btn) {
+  const done = () => { const o = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = o, 1200); };
+  function fallback() {
+    const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (_) {}
+    ta.remove();
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done).catch(fallback);
+  else fallback();
+}
+function copyCode(btn) { copyText(btn.closest('.codeblk').querySelector('code').textContent, btn); }
+
+// ── scrolling / input helpers ──
+function nearBottom() { const s = $('chatScroll'); return s.scrollHeight - s.scrollTop - s.clientHeight < 120; }
+function scrollDown(force) { const s = $('chatScroll'); if (force || nearBottom()) s.scrollTop = s.scrollHeight; }
+function growInput() { const i = $('chatInput'); i.style.height = 'auto'; i.style.height = Math.min(i.scrollHeight, 160) + 'px'; }
+$('chatInput').addEventListener('input', growInput);
+$('chatInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!chatBusy) sendChat(); }
+});
+function syncDocsIndicator() {
+  const on = !!$('useDocs').checked;
+  if ($('plusDot')) $('plusDot').hidden = !on;
+  if ($('docsActivePill')) $('docsActivePill').hidden = !on;
+}
+function togglePlusMenu(ev) {
+  ev.stopPropagation();
+  const menu = $('plusMenu'), btn = $('plusBtn');
+  const open = menu.hidden;
+  menu.hidden = !open;
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function closePlusMenu() {
+  const menu = $('plusMenu'), btn = $('plusBtn');
+  if (menu) menu.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('click', e => { if (!e.target.closest('.plus-wrap')) closePlusMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePlusMenu(); });
+$('useDocs').addEventListener('change', () => { docsTouched = true; syncDocsIndicator(); });
+
+function setBusy(b) {
+  chatBusy = b;
+  const s = $('chatSend'); s.classList.toggle('stop', b); s.title = b ? 'Stop' : 'Send'; s.setAttribute('aria-label', b ? 'Stop' : 'Send');
+}
+function onSendClick() { if (chatBusy) stopChat(); else sendChat(); }
+function stopChat() { if (chatAbort) chatAbort.abort(); }
+function useSug(btn) { sendChat(btn.dataset.q || btn.textContent); }
+
+// ── saved chat history (kept in this browser's localStorage) ──
+const HIST_KEY = 'chatHistory';
+let chats = [], currentChatId = null;
+try { chats = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); if (!Array.isArray(chats)) chats = []; } catch (_) { chats = []; }
+function persistChats() { try { localStorage.setItem(HIST_KEY, JSON.stringify(chats.slice(0, 50))); } catch (_) {} }
+function saveCurrentChat() {
+  if (!chatMsgs.length) return;
+  if (!currentChatId) currentChatId = 'c' + Date.now();
+  const first = chatMsgs.find(m => m.role === 'user');
+  const title = (first ? first.content : 'New chat').replace(/\s+/g, ' ').slice(0, 50);
+  let c = chats.find(x => x.id === currentChatId);
+  if (!c) { c = { id: currentChatId }; chats.unshift(c); }
+  c.title = title; c.ts = Date.now(); c.msgs = chatMsgs.slice();
+  chats.sort((a, b) => b.ts - a.ts);
+  persistChats();
+}
+function renderMsgs() {
+  const box = $('chatMsgs'); box.innerHTML = '';
+  chatMsgs.forEach((m, i) => {
+    if (m.role === 'user') {
+      const u = document.createElement('div'); u.className = 'msg msg-u';
+      const b = document.createElement('div'); b.className = 'bubble'; b.textContent = m.content;
+      u.appendChild(b); box.appendChild(u);
+    } else {
+      const shell = addAssistantShell();
+      shell.md.classList.remove('streaming'); shell.md.innerHTML = md(m.content);
+      if (i === chatMsgs.length - 1) addActions(shell, m.content);
+      else { const c = document.createElement('button'); c.textContent = 'Copy'; c.onclick = () => copyText(m.content, c); shell.acts.appendChild(c); }
+    }
+  });
+  $('welcome').style.display = chatMsgs.length ? 'none' : ''; syncHome();
+  scrollDown(true);
+}
+function newChat() {
+  if (chatBusy) stopChat();
+  saveCurrentChat();               // keep the old chat in History instead of deleting it
+  chatMsgs = []; currentChatId = null;
+  $('chatMsgs').innerHTML = '';
+  $('welcome').style.display = ''; syncHome();
+  hitIds = new Set(); hitRank = new Map(); flowReset(); renderFlow(); updateStats();
+  closeHistory(); renderHistory();
+  $('chatInput').focus();
+}
+function openChat(id) {
+  const c = chats.find(x => x.id === id); if (!c) return;
+  if (chatBusy) stopChat();
+  saveCurrentChat();
+  chatMsgs = c.msgs.slice(); currentChatId = c.id;
+  renderMsgs(); closeHistory(); renderHistory();
+}
+function deleteChat(id, ev) {
+  ev.stopPropagation();
+  chats = chats.filter(x => x.id !== id); persistChats();
+  if (id === currentChatId) { chatMsgs = []; currentChatId = null; $('chatMsgs').innerHTML = ''; $('welcome').style.display = ''; syncHome(); }
+  renderHistory();
+}
+function renderHistory() {
+  const p = $('histPanel');
+  if (!chats.length) { p.innerHTML = '<div class="hist-empty">No saved chats yet.</div>'; return; }
+  p.innerHTML = '';
+  chats.forEach(c => {
+    const d = document.createElement('div'); d.className = 'hist-item' + (c.id === currentChatId ? ' active' : '');
+    d.onclick = () => openChat(c.id);
+    d.innerHTML = '<span class="t">' + escHtml(c.title) + '</span><span class="d">' +
+      new Date(c.ts).toLocaleDateString([], { month: 'short', day: 'numeric' }) + '</span>';
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = 'Delete chat'; x.setAttribute('aria-label','Delete chat');
+    x.onclick = ev => deleteChat(c.id, ev); d.appendChild(x);
+    p.appendChild(d);
+  });
+}
+function toggleHistory(ev) { ev.stopPropagation(); renderHistory(); $('histPanel').classList.toggle('open'); }
+function closeHistory() { $('histPanel').classList.remove('open'); }
+document.addEventListener('click', e => { if (!e.target.closest('#histPanel')) closeHistory(); });
+
+// ── models + document toggle ──
+async function loadModels() {
+  const sel = $('chatModel'); let names = [];
+  try {
+    const r = await fetch(OLLAMA + '/api/tags'); const d = await r.json();
+    names = (d.models || []).map(m => m.name).filter(n => !/embed/i.test(n));
+  } catch (_) {}
+  if (!names.length) names = ['llama3.2'];
+  let saved = null; try { saved = localStorage.getItem('chatModel'); } catch (_) {}
+  sel.innerHTML = names.map(n => '<option value="' + escHtml(n) + '">' + escHtml(n) + '</option>').join('');
+  sel.value = names.includes(saved) ? saved : (names.find(n => n.startsWith('llama3.2')) || names[0]);
+  sel.onchange = () => { try { localStorage.setItem('chatModel', sel.value); } catch (_) {} };
+}
+async function autoDocsToggle() {
+  if (docsTouched) return;
+  try { const r = await fetch(API + '/status'); const d = await r.json(); $('useDocs').checked = (d.docCount || 0) > 0; syncDocsIndicator(); } catch (_) {}
+}
+
+// ── retrieval from your documents (also highlights them on the map) ──
+async function retrieveDocs(q) {
+  try {
+    const r = await fetch(API + '/doc/search', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q, k: 3 }), signal: chatAbort.signal
+    });
+    const d = await r.json(); const cs = d.contexts || [];
+    hitIds = new Set(); hitRank = new Map(); trace = null; $('replayBtn').style.visibility = 'hidden'; let sx = 0, sy = 0, sw = 0;
+    cs.forEach((c, i) => {
+      const pt = pcaPoints.find(p => p.item.category === 'doc' && c.title && c.title.startsWith(p.item.metadata));
+      if (pt) { hitIds.add(pt.item.id); hitRank.set(pt.item.id, i + 1); const w = 1 / (i + 1); sx += pt.x * w; sy += pt.y * w; sw += w; }
+    });
+    if (sw > 0) queryPt = { x: sx / sw + (Math.random() - .5) * .015, y: sy / sw + (Math.random() - .5) * .015 };
+    return cs;
+  } catch (e) { if (e.name === 'AbortError') throw e; return []; }
+}
+
+// ── sending + streaming ──
+function sendChat(textOverride) {
+  if (chatBusy) return;
+  const inp = $('chatInput');
+  const text = (textOverride !== undefined ? textOverride : inp.value).trim();
+  const img = attached;
+  if (!text && !img) return;
+  inp.value = ''; growInput();
+  $('welcome').style.display = 'none'; syncHome();
+  const u = document.createElement('div'); u.className = 'msg msg-u';
+  const b = document.createElement('div'); b.className = 'bubble';
+  if (img) { const im = document.createElement('img'); im.className = 'bub-img'; im.src = img.dataUrl; im.alt = 'Screenshot'; b.appendChild(im); }
+  if (text) b.appendChild(document.createTextNode(text));
+  u.appendChild(b); $('chatMsgs').appendChild(u);
+  chatMsgs.push({ role: 'user', content: (text || 'Convert this screenshot') + (img ? ' [screenshot attached]' : '') });
+  saveCurrentChat();
+  if (img) { clearAttachment(); docRequest(text, img); } else runChat();
+}
+
+function addAssistantShell() {
+  const el = document.createElement('div'); el.className = 'msg msg-a';
+  el.innerHTML = '<div class="avatar">' + MARK + '</div><div class="body"><div class="md streaming"><span class="dots"><i></i><i></i><i></i></span></div><div class="srcs"></div><div class="acts"></div></div>';
+  $('chatMsgs').appendChild(el); scrollDown(true);
+  return { el, md: el.querySelector('.md'), srcs: el.querySelector('.srcs'), acts: el.querySelector('.acts') };
+}
+
+function addActions(shell, answer) {
+  shell.acts.innerHTML = '';
+  if (answer) { const c = document.createElement('button'); c.textContent = 'Copy'; c.onclick = () => copyText(answer, c); shell.acts.appendChild(c); }
+  const r = document.createElement('button'); r.className = 'regen'; r.textContent = 'Regenerate';
+  r.onclick = () => regenerate(shell.el); shell.acts.appendChild(r);
+  const pl = document.createElement('button'); pl.textContent = 'See how this was made'; pl.onclick = openPipeline; shell.acts.appendChild(pl);
+  if (answer) { const sv = document.createElement('button'); sv.textContent = 'Save as…'; sv.onclick = () => answerSaveRow(shell, answer); shell.acts.appendChild(sv); }
+}
+function regenerate(el) {
+  if (chatBusy) return;
+  if (chatMsgs.length && chatMsgs[chatMsgs.length - 1].role === 'assistant') chatMsgs.pop();
+  el.remove(); runChat();
+}
+
+async function runChat() {
+  document.querySelectorAll('.acts .regen').forEach(b => b.remove());
+  const question = chatMsgs[chatMsgs.length - 1].content;
+  const shell = addAssistantShell();
+  flowStart(question, $('useDocs').checked);
+  setBusy(true);
+  chatAbort = new AbortController();
+  let answer = '', errored = false, ctxs = [];
+  try {
+    if ($('useDocs').checked) {
+      const tFind = performance.now(), raw = await retrieveDocs(question);
+      ctxs = raw.filter(c => c && c.text);
+      flowFound(raw, ctxs, performance.now() - tFind);
+      if (ctxs.length) {
+        shell.srcs.innerHTML = '<span>Sources:</span>' + ctxs.map(c =>
+          '<span class="ctx-chip" title="' + escHtml(String(c.text).slice(0, 300)) + '">' + escHtml(c.title || 'document') + '</span>').join('');
+      }
+    }
+    const sys = SYSTEM_PROMPT + (ctxs.length
+      ? '\n\nDocument context:\n' + ctxs.map((c, i) => '[' + (i + 1) + '] ' + (c.title || 'document') + ':\n' + String(c.text).slice(0, 1500)).join('\n\n')
+      : '');
+    flowPrompt(sys.length, chatMsgs.slice(-20));
+    const res = await fetch(OLLAMA + '/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: chatAbort.signal,
+      body: JSON.stringify({
+        model: $('chatModel').value || 'llama3.2', stream: true, keep_alive: '30m', options: { num_ctx: 4096 },
+        messages: [{ role: 'system', content: sys }, ...chatMsgs.slice(-20)]
+      })
+    });
+    if (!res.ok) { const t = await res.text(); throw new Error(t || ('HTTP ' + res.status)); }
+    const reader = res.body.getReader(), dec = new TextDecoder(); let buf = '';
+    while (true) {
+      const { done, value } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1); if (!line) continue;
+        let j; try { j = JSON.parse(line); } catch (_) { continue; }
+        if (j.error) throw new Error(j.error);
+        if (j.message && j.message.content) { answer += j.message.content; shell.md.innerHTML = md(answer); flowToken(answer); scrollDown(); }
+      }
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') {
+      errored = true;
+      const msg = (e && e.message) || String(e);
+      const unreachable = /Failed to fetch|NetworkError|Load failed/i.test(msg);
+      shell.md.innerHTML = (answer ? md(answer) : '') + '<p style="color:var(--red)">' +
+        (unreachable ? 'Can’t reach Ollama via <code>' + OLLAMA + '</code>. Start Ollama with <code>ollama serve</code> and make sure the model is installed.' : escHtml(msg)) + '</p>';
+    }
+  }
+  shell.md.classList.remove('streaming');
+  if (answer) {
+    chatMsgs.push({ role: 'assistant', content: answer });
+    if (!errored) shell.md.innerHTML = md(answer);
+  } else if (!errored) {
+    shell.md.innerHTML = '<p style="color:var(--muted)">Stopped.</p>';
+  }
+  addActions(shell, answer);
+  flowFinish(answer, errored, ctxs.length);
+  saveCurrentChat();
+  setBusy(false); chatAbort = null;
+  scrollDown(); $('chatInput').focus();
+}
+
+// ════════════════════════════════════════════════════════════
