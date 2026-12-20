@@ -52,7 +52,7 @@ inline void registerRoutes(
 
     // ── DEMO VECTOR ENDPOINTS ─────────────────────────────────────────
 
-    svr.Get("/search", [&](const httplib::Request& req, httplib::Response& res) {
+    svr.Get("/search", [&db, dims](const httplib::Request& req, httplib::Response& res) {
         cors(res);
         auto q = parseVec(req.get_param_value("v"));
         if ((int)q.size() != dims) {
@@ -84,7 +84,7 @@ inline void registerRoutes(
         res.set_content(ss.str(), "application/json");
     });
 
-    svr.Post("/insert", [&](const httplib::Request& req, httplib::Response& res) {
+    svr.Post("/insert", [&db, vecPath, dims](const httplib::Request& req, httplib::Response& res) {
         cors(res);
         std::string meta, cat; std::vector<float> emb;
         if (!parseBody(req.body, meta, cat, emb) || (int)emb.size() != dims) {
@@ -97,7 +97,7 @@ inline void registerRoutes(
         res.set_content("{\"id\":" + std::to_string(id) + "}", "application/json");
     });
 
-    svr.Post("/insert-batch", [&](const httplib::Request& req, httplib::Response& res) {
+    svr.Post("/insert-batch", [&db, vecPath, dims](const httplib::Request& req, httplib::Response& res) {
         cors(res);
         std::vector<BatchItemInput> items;
         if (!parseBatchBody(req.body, items)) {
@@ -126,7 +126,7 @@ inline void registerRoutes(
         res.set_content(ss.str(), "application/json");
     });
 
-    svr.Delete(R"(/delete/(\d+))", [&](const httplib::Request& req, httplib::Response& res) {
+    svr.Delete(R"(/delete/(\d+))", [&db, vecPath](const httplib::Request& req, httplib::Response& res) {
         cors(res);
         int id  = std::stoi(req.matches[1]);
         bool ok = db.remove(id);
@@ -136,7 +136,7 @@ inline void registerRoutes(
                         "application/json");
     });
 
-    svr.Get("/items", [&](const httplib::Request&, httplib::Response& res) {
+    svr.Get("/items", [&db](const httplib::Request&, httplib::Response& res) {
         cors(res);
         auto items = db.all();
         std::ostringstream ss; ss << '[';
@@ -152,7 +152,7 @@ inline void registerRoutes(
         res.set_content(ss.str(), "application/json");
     });
 
-    svr.Get("/benchmark", [&](const httplib::Request& req, httplib::Response& res) {
+    svr.Get("/benchmark", [&db, dims](const httplib::Request& req, httplib::Response& res) {
         cors(res);
         auto q = parseVec(req.get_param_value("v"));
         if ((int)q.size() != dims) {
@@ -170,7 +170,7 @@ inline void registerRoutes(
         res.set_content(ss.str(), "application/json");
     });
 
-    svr.Get("/hnsw-info", [&](const httplib::Request&, httplib::Response& res) {
+    svr.Get("/hnsw-info", [&db](const httplib::Request&, httplib::Response& res) {
         cors(res);
         auto gi = db.hnswInfo();
         std::ostringstream ss;
@@ -204,7 +204,7 @@ inline void registerRoutes(
 
     // ── DOCUMENT + RAG ENDPOINTS ──────────────────────────────────────
 
-    svr.Post("/doc/insert", [&](const httplib::Request& req, httplib::Response& res) {
+    svr.Post("/doc/insert", [&docDB, &ollama, docPath](const httplib::Request& req, httplib::Response& res) {
         cors(res);
         auto title = extractStr(req.body, "title");
         auto text  = extractStr(req.body, "text");
@@ -243,7 +243,7 @@ inline void registerRoutes(
         res.set_content(ss.str(), "application/json");
     });
 
-    svr.Delete(R"(/doc/delete/(\d+))", [&](const httplib::Request& req, httplib::Response& res) {
+    svr.Delete(R"(/doc/delete/(\d+))", [&docDB, docPath](const httplib::Request& req, httplib::Response& res) {
         cors(res);
         int id  = std::stoi(req.matches[1]);
         bool ok = docDB.remove(id);
@@ -253,7 +253,7 @@ inline void registerRoutes(
                         "application/json");
     });
 
-    svr.Get("/doc/list", [&](const httplib::Request&, httplib::Response& res) {
+    svr.Get("/doc/list", [&docDB](const httplib::Request&, httplib::Response& res) {
         cors(res);
         auto docs = docDB.all();
         std::ostringstream ss; ss << '[';
@@ -271,7 +271,7 @@ inline void registerRoutes(
         res.set_content(ss.str(), "application/json");
     });
 
-    svr.Post("/doc/search", [&](const httplib::Request& req, httplib::Response& res) {
+    svr.Post("/doc/search", [&docDB, &ollama](const httplib::Request& req, httplib::Response& res) {
         cors(res);
         auto question = extractStr(req.body, "question");
         int  k        = extractInt(req.body, "k", 3);
@@ -292,7 +292,7 @@ inline void registerRoutes(
         res.set_content("{\"contexts\":" + serializeDocContexts(hits) + '}', "application/json");
     });
 
-    svr.Post("/doc/ask", [&](const httplib::Request& req, httplib::Response& res) {
+    svr.Post("/doc/ask", [&docDB, &ollama](const httplib::Request& req, httplib::Response& res) {
         cors(res);
         auto question = extractStr(req.body, "question");
         int  k        = extractInt(req.body, "k", 3);
@@ -338,7 +338,7 @@ inline void registerRoutes(
 
     // ── STATUS & STATS ────────────────────────────────────────────────
 
-    svr.Get("/status", [&](const httplib::Request&, httplib::Response& res) {
+    svr.Get("/status", [&db, &docDB, &ollama, dims](const httplib::Request&, httplib::Response& res) {
         cors(res);
         bool up = ollama.isAvailable();
         std::ostringstream ss;
@@ -352,7 +352,7 @@ inline void registerRoutes(
         res.set_content(ss.str(), "application/json");
     });
 
-    svr.Get("/stats", [&](const httplib::Request&, httplib::Response& res) {
+    svr.Get("/stats", [&db, dims](const httplib::Request&, httplib::Response& res) {
         cors(res);
         std::ostringstream ss;
         ss << "{\"count\":"      << db.size()
@@ -364,7 +364,7 @@ inline void registerRoutes(
 
     // ── OLLAMA PROXY ──────────────────────────────────────────────────
 
-    svr.Get("/ollama/api/tags", [&](const httplib::Request&, httplib::Response& res) {
+    svr.Get("/ollama/api/tags", [&ollama](const httplib::Request&, httplib::Response& res) {
         cors(res);
         httplib::Client cli(ollama.getHost(), ollama.getPort());
         cli.set_connection_timeout(2, 0);
@@ -379,7 +379,7 @@ inline void registerRoutes(
         res.set_content(r->body, "application/json");
     });
 
-    svr.Post("/ollama/api/chat", [&](const httplib::Request& req, httplib::Response& res) {
+    svr.Post("/ollama/api/chat", [&ollama](const httplib::Request& req, httplib::Response& res) {
         cors(res);
         std::string body = req.body;
         res.set_chunked_content_provider("application/x-ndjson",

@@ -18,3 +18,9 @@ jobs:
 
       - name: Run C++ unit tests
         run: make test
+
+      - name: Run HTTP API integration tests
+        run: make test-api
+
+      - name: Build scale benchmark CLI
+        run: make bench_runner
